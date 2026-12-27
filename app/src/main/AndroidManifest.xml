@@ -20,10 +20,11 @@
         android:supportsRtl="true"
         android:theme="@style/Tema">
 
+        <!-- Sem excludeFromRecents: com essa marca, o Android procura o aplicativo de
+             baixo ao abrir os recentes e se confunde. A tela inicial já não aparece lá. -->
         <activity
             android:name="com.lopex57.inicio.MainActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout"
-            android:excludeFromRecents="true"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="portrait"

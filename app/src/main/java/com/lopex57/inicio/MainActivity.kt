@@ -18,7 +18,6 @@ import android.text.TextWatcher
 import android.text.format.DateFormat
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.accessibility.AccessibilityManager
@@ -34,14 +33,15 @@ import android.widget.Toast
 import java.util.Date
 import java.util.Locale
 
-/** A tela inicial. As três telas ficam aqui e trocam na hora, sem animação. */
+/** A tela inicial. As três telas ficam aqui; a [Transicao] move as duas primeiras. */
 class MainActivity : Activity() {
     private enum class Tela { INICIO, BUSCA, TROCAR }
 
     private lateinit var preferencias: Preferencias
     private lateinit var catalogo: Catalogo
     private lateinit var fundoPreto: FundoPreto
-    private lateinit var arrasto: Arrasto
+    private lateinit var transicao: Transicao
+    private lateinit var recentes: Recentes
     private lateinit var letraFina: Typeface
     private lateinit var letra: Typeface
     private lateinit var letraMedia: Typeface
@@ -54,8 +54,7 @@ class MainActivity : Activity() {
     private lateinit var lista: ListView
     private lateinit var opcoes: View
 
-    private var tela = Tela.INICIO
-    private var origemDaTroca = Tela.BUSCA
+    private var trocandoIcone = false
     private var todos: List<App> = emptyList()
     private var filtrados: List<App> = emptyList()
     private var appEmTroca: App? = null
@@ -76,10 +75,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         preferencias = Preferencias(this)
         fundoPreto = FundoPreto(this)
-        arrasto = Arrasto(
-            folga = ViewConfiguration.get(this).scaledTouchSlop.toFloat(),
-            distancia = 56 * resources.displayMetrics.density
-        )
+        recentes = Recentes(this) { abrirNoSistema(it, R.string.nao_abriu) }
         letraFina = carregarLetra(300)
         letra = carregarLetra(400)
         letraMedia = carregarLetra(500)
@@ -89,6 +85,7 @@ class MainActivity : Activity() {
         ajustarBordas()
         prepararInicio()
         prepararBusca()
+        prepararTransicao()
         prepararTroca()
         prepararOpcoes()
 
@@ -113,7 +110,7 @@ class MainActivity : Activity() {
     override fun onStop() {
         unregisterReceiver(relogio)
         fecharOpcoes()
-        mostrar(Tela.INICIO)
+        mostrar(Tela.INICIO, comMovimento = false)
         super.onStop()
     }
 
@@ -134,7 +131,7 @@ class MainActivity : Activity() {
     override fun onBackPressed() {
         if (fecharOpcoes()) return
         when (tela) {
-            Tela.TROCAR -> mostrar(origemDaTroca)
+            Tela.TROCAR -> voltarDaTroca()
             Tela.BUSCA -> mostrar(Tela.INICIO)
             // No início não há para onde voltar.
             Tela.INICIO -> if (!ehPadrao()) super.onBackPressed()
@@ -149,6 +146,11 @@ class MainActivity : Activity() {
         areaDosFavoritos = findViewById<LinearLayout>(R.id.favoritos)
         hora.typeface = letraFina
         hora.fontFeatureSettings = "tnum"
+        hora.setOnLongClickListener {
+            transicao.desistir()
+            recentes.explicar()
+            true
+        }
         findViewById<View>(R.id.definir_padrao).setOnClickListener { pedirParaSerPadrao() }
         findViewById<View>(R.id.dica).setOnClickListener { mostrar(Tela.BUSCA) }
         findViewById<View>(R.id.dispensar_fundo).setOnClickListener {
@@ -258,41 +260,25 @@ class MainActivity : Activity() {
 
     // ---------- Arrastar ----------
 
+    private fun prepararTransicao() {
+        transicao = Transicao(
+            inicio = findViewById<View>(R.id.inicio),
+            busca = findViewById<View>(R.id.busca),
+            lista = lista,
+            cancelarToque = { cancelarToque(it) },
+            aoComecar = { esconderTeclado() },
+            aoParar = { aberta, comDedo -> aoPararTransicao(aberta, comDedo) }
+        )
+    }
+
     /**
-     * No início, arrastar para cima abre os aplicativos. Na lista, já no topo,
-     * arrastar para baixo volta. Os outros toques seguem o caminho normal.
+     * No início, arrastar para cima abre os aplicativos. Na lista, puxar para
+     * baixo a partir do topo volta. Os outros toques seguem o caminho normal.
      */
     override fun dispatchTouchEvent(toque: MotionEvent): Boolean {
-        when (toque.actionMasked) {
-            MotionEvent.ACTION_DOWN -> arrasto.tocar(toque.rawX, toque.rawY, sentidoDoArrasto())
-            MotionEvent.ACTION_MOVE -> {
-                var resultado = arrasto.mover(toque.rawX, toque.rawY)
-                if (resultado == Arrasto.Resultado.COMECOU) {
-                    cancelarToque(toque)
-                    // Num arrasto rápido, o mesmo movimento já pode bastar.
-                    resultado = arrasto.mover(toque.rawX, toque.rawY)
-                }
-                if (resultado == Arrasto.Resultado.COMPLETOU) completarArrasto()
-            }
-            MotionEvent.ACTION_POINTER_DOWN -> if (!arrasto.ativo) arrasto.soltar()
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                val emAndamento = arrasto.ativo
-                arrasto.soltar()
-                if (emAndamento) return true
-            }
-        }
-        return if (arrasto.ativo) true else super.dispatchTouchEvent(toque)
+        val livre = !trocandoIcone && opcoes.visibility != View.VISIBLE
+        return transicao.tratar(toque, livre) || super.dispatchTouchEvent(toque)
     }
-
-    private fun sentidoDoArrasto(): Int = when {
-        opcoes.visibility == View.VISIBLE -> 0
-        tela == Tela.INICIO -> -1
-        tela == Tela.BUSCA && listaNoTopo() -> 1
-        else -> 0
-    }
-
-    private fun listaNoTopo(): Boolean =
-        lista.childCount == 0 || (lista.firstVisiblePosition == 0 && lista.getChildAt(0).top >= 0)
 
     /** Avisa ao item tocado que virou arrasto, para ele não abrir nem mostrar opções. */
     private fun cancelarToque(toque: MotionEvent) {
@@ -302,14 +288,25 @@ class MainActivity : Activity() {
         cancelamento.recycle()
     }
 
-    private fun completarArrasto() {
-        if (tela == Tela.INICIO) {
+    /** O que dá trabalho fica para depois do movimento, com a tela já escondida. */
+    private fun aoPararTransicao(aberta: Boolean, comDedo: Boolean) {
+        if (!aberta) {
+            if (campo.text.isNotEmpty()) campo.setText("")
+            if (lista.canScrollList(-1)) lista.setSelection(0)
+            return
+        }
+        // O teclado só abre ao tocar no campo, para a lista aparecer inteira.
+        findViewById<View>(R.id.busca).requestFocus()
+        if (comDedo && !preferencias.conheceOGesto) {
             preferencias.conheceOGesto = true
             atualizarAvisos()
-            mostrar(Tela.BUSCA)
-        } else {
-            mostrar(Tela.INICIO)
         }
+    }
+
+    private fun esconderTeclado() {
+        if (!campo.hasFocus()) return
+        val teclado = getSystemService(InputMethodManager::class.java)
+        teclado.hideSoftInputFromWindow(campo.windowToken, 0)
     }
 
     // ---------- Opções do aplicativo ----------
@@ -334,7 +331,7 @@ class MainActivity : Activity() {
     /** Mostra a barrinha logo acima do aplicativo ou, sem espaço, logo abaixo. */
     private fun abrirOpcoes(app: App, linha: View) {
         appDasOpcoes = app
-        arrasto.soltar()
+        transicao.desistir()
         val fixado = app.chave in preferencias.favoritos.orEmpty()
         findViewById<TextView>(R.id.opcao_fixar).setText(if (fixado) R.string.desafixar else R.string.fixar)
         findViewById<View>(R.id.opcao_excluir).visibility = if (app.podeExcluir) View.VISIBLE else View.GONE
@@ -404,13 +401,13 @@ class MainActivity : Activity() {
         previa = findViewById<ImageView>(R.id.previa)
         findViewById<TextView>(R.id.usar).typeface = letraMedia
         findViewById<TextView>(R.id.trocar_titulo).typeface = letraMedia
-        findViewById<View>(R.id.trocar_voltar).setOnClickListener { mostrar(origemDaTroca) }
+        findViewById<View>(R.id.trocar_voltar).setOnClickListener { voltarDaTroca() }
         findViewById<View>(R.id.automatico).setOnClickListener { escolherDesenho(null) }
         findViewById<View>(R.id.usar).setOnClickListener {
             appEmTroca?.let { preferencias.salvarDesenho(it, desenhoEscolhido) }
             mostrarFavoritos()
             listaDeApps.notifyDataSetChanged()
-            mostrar(origemDaTroca)
+            voltarDaTroca()
         }
         val grade = findViewById<GridView>(R.id.desenhos)
         grade.adapter = gradeDeDesenhos
@@ -418,7 +415,6 @@ class MainActivity : Activity() {
     }
 
     private fun trocarIcone(app: App) {
-        origemDaTroca = tela
         appEmTroca = app
         findViewById<TextView>(R.id.previa_nome).text = app.nome
         escolherDesenho(preferencias.desenho(app))
@@ -451,23 +447,28 @@ class MainActivity : Activity() {
 
     // ---------- Partes comuns ----------
 
-    private fun mostrar(nova: Tela) {
-        if (nova == tela) return
-        val saindoDaBusca = tela == Tela.BUSCA
-        tela = nova
-        findViewById<View>(R.id.inicio).visibility = if (nova == Tela.INICIO) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.busca).visibility = if (nova == Tela.BUSCA) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.trocar).visibility = if (nova == Tela.TROCAR) View.VISIBLE else View.GONE
-
-        val teclado = getSystemService(InputMethodManager::class.java)
-        if (saindoDaBusca) teclado.hideSoftInputFromWindow(campo.windowToken, 0)
-        if (nova == Tela.INICIO) {
-            campo.setText("")
-            lista.setSelection(0)
+    private val tela: Tela
+        get() = when {
+            trocandoIcone -> Tela.TROCAR
+            transicao.aberta -> Tela.BUSCA
+            else -> Tela.INICIO
         }
-        // O teclado só abre ao tocar no campo, para a lista aparecer inteira.
-        if (nova == Tela.BUSCA) findViewById<View>(R.id.busca).requestFocus()
+
+    private fun mostrar(nova: Tela, comMovimento: Boolean = true) {
+        // A tela de trocar ícone aparece e some de uma vez.
+        val deUmaVez = trocandoIcone || !comMovimento
+        trocandoIcone = nova == Tela.TROCAR
+        findViewById<View>(R.id.trocar).visibility = if (trocandoIcone) View.VISIBLE else View.GONE
+        if (trocandoIcone) {
+            esconderTeclado()
+            transicao.esconder()
+        } else {
+            transicao.irPara(aberta = nova == Tela.BUSCA, comMovimento = !deUmaVez)
+        }
     }
+
+    /** Volta para a tela de onde a troca de ícone foi aberta. */
+    private fun voltarDaTroca() = mostrar(if (transicao.aberta) Tela.BUSCA else Tela.INICIO)
 
     private fun abrir(app: App, vista: View) {
         val lugar = IntArray(2)
@@ -518,11 +519,17 @@ class MainActivity : Activity() {
                     WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()
                 val b = bordas.getInsets(tipos)
                 vista.setPadding(b.left, b.top, b.right, b.bottom)
+                val gestos = bordas.getInsets(WindowInsets.Type.mandatorySystemGestures())
+                transicao.reservar(gestos.top, gestos.bottom)
             } else {
                 vista.setPadding(
                     bordas.systemWindowInsetLeft, bordas.systemWindowInsetTop,
                     bordas.systemWindowInsetRight, bordas.systemWindowInsetBottom
                 )
+                if (Build.VERSION.SDK_INT == 29) {
+                    val gestos = bordas.mandatorySystemGestureInsets
+                    transicao.reservar(gestos.top, gestos.bottom)
+                }
             }
             bordas
         }

@@ -22,4 +22,9 @@
     <string name="sem_loja">Nenhuma loja de aplicativos encontrada</string>
     <string name="nao_excluiu">Não foi possível excluir este aplicativo</string>
     <string name="nao_abriu">Não foi possível abrir este aplicativo</string>
+    <string name="recentes_titulo">Os recentes não abrem?</string>
+    <string name="recentes_texto">Quem mostra os aplicativos recentes é o launcher que veio no celular, mesmo com este em uso. Às vezes ele trava.\n\nToque em Abrir página, depois em Forçar parada, e tente de novo. Reiniciar o celular também costuma resolver.</string>
+    <string name="recentes_animacoes">As animações deste celular estão desligadas, e isso também pode atrapalhar os recentes. Tente ligá-las nas configurações.</string>
+    <string name="recentes_abrir">Abrir página</string>
+    <string name="fechar">Fechar</string>
 </resources>
