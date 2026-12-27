@@ -10,6 +10,7 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
+import android.graphics.RectF
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
@@ -25,7 +26,7 @@ class Conversor(private val context: Context) {
     private val pasta = File(context.cacheDir, "icones").apply { mkdirs() }
 
     fun nomeDoArquivo(chave: String, atualizadoEm: Long): String =
-        "v2_${lado}_${chave.replace(Regex("[^A-Za-z0-9._-]"), "_")}_$atualizadoEm.png"
+        "v3_${lado}_${chave.replace(Regex("[^A-Za-z0-9._-]"), "_")}_$atualizadoEm.png"
 
     fun obter(arquivo: String, original: () -> Drawable?): Bitmap? {
         val guardado = File(pasta, arquivo)
@@ -91,12 +92,14 @@ class Conversor(private val context: Context) {
         return Bitmap.createBitmap(pontos, lado, lado, Bitmap.Config.ARGB_8888)
     }
 
-    /** Último recurso, para fotos e ícones antigos: recorta em círculo, tira a cor e clareia. */
+    /** Último recurso, para fotos e ícones antigos: arredonda os cantos, tira a cor e clareia. */
     private fun desenharEmCinza(icone: Drawable): Bitmap {
         val colorida = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
         val tela = Canvas(colorida)
-        val meio = lado / 2f
-        tela.clipPath(Path().apply { addCircle(meio, meio, meio, Path.Direction.CW) })
+        val canto = lado * 0.24f
+        val borda = lado * 0.08f
+        val area = RectF(borda, borda, lado - borda, lado - borda)
+        tela.clipPath(Path().apply { addRoundRect(area, canto, canto, Path.Direction.CW) })
         if (icone is AdaptiveIconDrawable) {
             // As camadas têm 108 de lado, mas só os 72 do meio aparecem.
             val sobra = lado / 4

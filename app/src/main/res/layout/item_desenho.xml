@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="64dp">
+    android:layout_height="60dp">
 
     <ImageView
         android:id="@+id/icone"
-        android:layout_width="64dp"
-        android:layout_height="64dp"
-        android:layout_gravity="center"
-        android:padding="19dp" />
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:layout_gravity="center" />
+
+    <View
+        android:id="@+id/marca"
+        android:layout_width="20dp"
+        android:layout_height="2dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:background="@color/texto" />
 </FrameLayout>

@@ -280,8 +280,8 @@ class MainActivity : Activity() {
             val marcado = desenho == desenhoEscolhido
             val icone = celula.findViewById<ImageView>(R.id.icone)
             icone.setImageResource(desenho.recurso)
-            icone.setColorFilter(getColor(if (marcado) R.color.fundo else R.color.texto))
-            icone.setBackgroundResource(if (marcado) R.drawable.circulo_marcado else R.drawable.circulo)
+            icone.alpha = if (marcado) 1f else 0.6f
+            celula.findViewById<View>(R.id.marca).visibility = if (marcado) View.VISIBLE else View.INVISIBLE
             icone.contentDescription = desenho.nome
             icone.isSelected = marcado
             return celula
@@ -327,8 +327,6 @@ class MainActivity : Activity() {
     /** Desenho escolhido, desenho automático ou, na falta deles, o ícone convertido. */
     private fun desenharIcone(vista: ImageView, app: App, escolhido: Desenho?) {
         val desenho = escolhido ?: app.desenhoAutomatico
-        val margem = if (desenho != null) (vista.layoutParams.width * 0.27f).toInt() else 0
-        vista.setPadding(margem, margem, margem, margem)
         when {
             desenho != null -> vista.setImageResource(desenho.recurso)
             app.imagem != null -> vista.setImageBitmap(app.imagem)
