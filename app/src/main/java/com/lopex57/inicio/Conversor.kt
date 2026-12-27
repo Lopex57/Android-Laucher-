@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
@@ -24,7 +25,7 @@ class Conversor(private val context: Context) {
     private val pasta = File(context.cacheDir, "icones").apply { mkdirs() }
 
     fun nomeDoArquivo(chave: String, atualizadoEm: Long): String =
-        "v1_${lado}_${chave.replace(Regex("[^A-Za-z0-9._-]"), "_")}_$atualizadoEm.png"
+        "v2_${lado}_${chave.replace(Regex("[^A-Za-z0-9._-]"), "_")}_$atualizadoEm.png"
 
     fun obter(arquivo: String, original: () -> Drawable?): Bitmap? {
         val guardado = File(pasta, arquivo)
@@ -49,7 +50,8 @@ class Conversor(private val context: Context) {
 
     private fun converter(icone: Drawable): Bitmap {
         val umaCor = versaoDeUmaCor(icone)
-        return if (umaCor != null) desenharUmaCor(umaCor) else desenharEmCinza(icone)
+        if (umaCor != null) return desenharUmaCor(umaCor)
+        return (icone as? AdaptiveIconDrawable)?.let { desenharTraco(it) } ?: desenharEmCinza(icone)
     }
 
     /** Desde o Android 13, o aplicativo pode trazer um desenho próprio de uma cor. */
@@ -67,7 +69,29 @@ class Conversor(private val context: Context) {
         return imagem
     }
 
-    /** Para os outros aplicativos: recorta em círculo e tira a cor. */
+    /** Sem desenho próprio: compara o ícone com o fundo dele e fica só com o símbolo. */
+    private fun desenharTraco(icone: AdaptiveIconDrawable): Bitmap? {
+        val sobra = (lado * 0.15f).toInt()
+        val imagem = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
+        val tela = Canvas(imagem)
+        tela.drawColor(Color.BLACK)
+        val meio = lado / 2f
+        tela.clipPath(Path().apply { addCircle(meio, meio, meio, Path.Direction.CW) })
+
+        fun pintar(camada: Drawable?): IntArray {
+            camada?.setBounds(-sobra, -sobra, lado + sobra, lado + sobra)
+            camada?.draw(tela)
+            return IntArray(lado * lado).also { imagem.getPixels(it, 0, lado, 0, 0, lado, lado) }
+        }
+
+        val fundo = pintar(icone.background)
+        val completo = pintar(icone.foreground)
+        imagem.recycle()
+        val pontos = tracoBranco(completo, fundo) ?: return null
+        return Bitmap.createBitmap(pontos, lado, lado, Bitmap.Config.ARGB_8888)
+    }
+
+    /** Último recurso, para fotos e ícones antigos: recorta em círculo, tira a cor e clareia. */
     private fun desenharEmCinza(icone: Drawable): Bitmap {
         val colorida = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
         val tela = Canvas(colorida)
@@ -88,7 +112,17 @@ class Conversor(private val context: Context) {
 
         val cinza = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
         val semCor = ColorMatrix().apply { setSaturation(0f) }
-        semCor.postConcat(ColorMatrix().apply { setScale(0.82f, 0.82f, 0.82f, 1f) })
+        // Clareia sem estourar: o preto vira cinza e o branco continua branco.
+        semCor.postConcat(
+            ColorMatrix(
+                floatArrayOf(
+                    0.8f, 0f, 0f, 0f, 51f,
+                    0f, 0.8f, 0f, 0f, 51f,
+                    0f, 0f, 0.8f, 0f, 51f,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+        )
         val pincel = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         pincel.colorFilter = ColorMatrixColorFilter(semCor)
         Canvas(cinza).drawBitmap(colorida, 0f, 0f, pincel)
