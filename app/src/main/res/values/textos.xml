@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nome_app">Início</string>
+    <string name="buscar">Buscar aplicativo</string>
+    <string name="nenhum">Nenhum aplicativo com esse nome</string>
+    <string name="segure">Segure um aplicativo para trocar o ícone</string>
+    <string name="trocar">Trocar ícone</string>
+    <string name="escolha">Escolha um desenho</string>
+    <string name="usar">Usar este ícone</string>
+    <string name="automatico">Voltar ao automático</string>
+    <string name="fixar">Pôr no início</string>
+    <string name="desafixar">Tirar do início</string>
+    <string name="cheio">O início já tem cinco aplicativos. Tire um primeiro.</string>
+    <string name="voltar">Voltar</string>
+    <string name="definir_padrao">Usar como tela inicial</string>
+    <string name="nao_abriu">Não foi possível abrir este aplicativo</string>
+</resources>
