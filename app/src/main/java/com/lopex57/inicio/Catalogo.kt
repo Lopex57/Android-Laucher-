@@ -92,7 +92,11 @@ class Catalogo(private val context: Context, private val aoMudar: (List<App>) ->
             } catch (e: RuntimeException) {
                 null
             }
-            App(chave, info.label.toString(), info.componentName, info.user, imagem, automaticos[chave])
+            val deFabrica = info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
+            App(
+                chave, info.label.toString(), info.componentName, info.user,
+                imagem, automaticos[chave], podeExcluir = !deFabrica
+            )
         }
         conversor.limpar(arquivos)
 

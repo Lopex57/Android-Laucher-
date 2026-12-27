@@ -3,7 +3,7 @@
     <string name="nome_app">Início</string>
     <string name="buscar">Buscar aplicativo</string>
     <string name="nenhum">Nenhum aplicativo com esse nome</string>
-    <string name="segure">Segure um aplicativo para trocar o ícone</string>
+    <string name="segure">Segure um aplicativo para ver as opções</string>
     <string name="trocar">Trocar ícone</string>
     <string name="escolha">Escolha um desenho</string>
     <string name="usar">Usar este ícone</string>
@@ -13,5 +13,13 @@
     <string name="cheio">O início já tem cinco aplicativos. Tire um primeiro.</string>
     <string name="voltar">Voltar</string>
     <string name="definir_padrao">Usar como tela inicial</string>
+    <string name="arraste">Arraste para cima para ver os aplicativos</string>
+    <string name="fundo_preto">Usar fundo preto</string>
+    <string name="dispensar">Dispensar</string>
+    <string name="fundo_falhou">Este celular não permitiu trocar o papel de parede</string>
+    <string name="atualizar">Atualizar</string>
+    <string name="excluir">Excluir</string>
+    <string name="sem_loja">Nenhuma loja de aplicativos encontrada</string>
+    <string name="nao_excluiu">Não foi possível excluir este aplicativo</string>
     <string name="nao_abriu">Não foi possível abrir este aplicativo</string>
 </resources>

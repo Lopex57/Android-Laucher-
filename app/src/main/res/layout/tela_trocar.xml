@@ -54,19 +54,9 @@
         android:textSize="20sp" />
 
     <TextView
-        android:id="@+id/fixar"
-        android:layout_width="wrap_content"
-        android:layout_height="48dp"
-        android:gravity="center"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:textColor="@color/texto_suave"
-        android:textSize="15sp" />
-
-    <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="28dp"
         android:layout_marginBottom="12dp"
         android:text="@string/escolha"
         android:textColor="@color/texto_suave"

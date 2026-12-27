@@ -11,6 +11,15 @@ class Preferencias(context: Context) {
         get() = dados.getString("favoritos", null)?.split("\n")?.filter { it.isNotEmpty() }
         set(valor) = dados.edit().putString("favoritos", valor.orEmpty().joinToString("\n")).apply()
 
+    /** Verdadeiro depois que o gesto de arrastar foi usado pela primeira vez. */
+    var conheceOGesto: Boolean
+        get() = dados.getBoolean("conhece_gesto", false)
+        set(valor) = dados.edit().putBoolean("conhece_gesto", valor).apply()
+
+    var dispensouFundoPreto: Boolean
+        get() = dados.getBoolean("dispensou_fundo", false)
+        set(valor) = dados.edit().putBoolean("dispensou_fundo", valor).apply()
+
     fun desenho(app: App): Desenho? = Desenho.porCodigo(dados.getString("desenho:" + app.chave, null))
 
     fun salvarDesenho(app: App, desenho: Desenho?) =

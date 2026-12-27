@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Nenhuma permissão: o launcher não acessa internet, contatos nem arquivos. -->
+    <!-- As duas são liberadas na instalação e não dão acesso a dados pessoais.
+         O launcher não acessa internet, contatos nem arquivos. -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <queries>
         <intent>
