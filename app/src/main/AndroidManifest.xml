@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- As duas são liberadas na instalação e não dão acesso a dados pessoais.
-         O launcher não acessa internet, contatos nem arquivos. -->
+    <!-- As três são liberadas na instalação e não dão acesso a dados pessoais.
+         A internet serve só para a previsão do tempo, no Open-Meteo, com a cidade
+         digitada. O launcher não usa a localização, contatos nem arquivos. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 

@@ -1,11 +1,11 @@
 # Início
 
-Launcher minimalista para Android, feito para reduzir distração. Substitui a tela inicial do celular por um relógio, até cinco aplicativos favoritos, tudo em branco sobre preto. O resto fica a um arrasto de distância.
+Launcher minimalista para Android, feito para reduzir distração. Substitui a tela inicial do celular por um relógio, a previsão do tempo e até cinco aplicativos favoritos, tudo em branco sobre preto. A única cor fica no desenho do tempo. O resto fica a um arrasto de distância.
 
 - Android 8.0 ou mais novo
 - Kotlin, sem nenhuma biblioteca externa
-- Sem acesso a internet, contatos ou arquivos
-- Instalador com cerca de 190 KB
+- Internet só para a previsão, no [Open-Meteo](https://open-meteo.com), com a cidade que você digita. Sem acesso à localização, contatos ou arquivos
+- Instalador com cerca de 240 KB
 
 Para os detalhes de cada parte, veja a [documentação completa](docs/DOCUMENTACAO.md).
 
@@ -19,6 +19,9 @@ Para os detalhes de cada parte, veja a [documentação completa](docs/DOCUMENTAC
 | Achar um aplicativo | Tocar no campo da lista e digitar, com ou sem acento |
 | Abrir o primeiro resultado | Confirmar no teclado |
 | Pôr ou tirar do início, trocar o ícone, atualizar ou excluir | Segurar o aplicativo e escolher na barrinha |
+| Escolher a cidade da previsão | Tocar na previsão, à direita do relógio |
+| Ver os próximos cinco dias | Tocar na previsão. Tocar de novo fecha |
+| Trocar a cidade | Abrir os próximos dias e tocar no nome da cidade |
 | Destravar os aplicativos recentes | Segurar o relógio e seguir a orientação |
 
 ## Como instalar
@@ -34,7 +37,7 @@ Para voltar ao launcher anterior, abra as configurações do Android, procure po
 
 ## Como o código funciona
 
-O aplicativo tem uma única `Activity`. As três telas (início, lista de aplicativos e troca de ícone) já ficam montadas dentro dela, e o código só muda qual aparece. Entre o início e a lista, a tela acompanha o dedo.
+O aplicativo tem uma única `Activity`. As quatro telas (início, lista de aplicativos, troca de ícone e escolha da cidade) já ficam montadas dentro dela, e o código só muda qual aparece. Entre o início e a lista, a tela acompanha o dedo.
 
 ```mermaid
 flowchart LR
@@ -42,8 +45,12 @@ flowchart LR
     B --> C[Conversor]
     C --> D[Traco]
     C --> E[(Ícones prontos<br>em arquivo)]
-    B --> F[MainActivity<br>três telas]
+    B --> F[MainActivity<br>quatro telas]
     G[(Preferencias)] <--> F
+    H[Open-Meteo] --> I[Clima]
+    I --> J[Tempo]
+    J --> F
+    I <--> G
 ```
 
 1. **`Catalogo`** pede ao Android a lista de aplicativos, fora da linha principal, para não travar a tela.
@@ -54,8 +61,9 @@ flowchart LR
 6. **`Gaveta`** faz as contas do arrasto entre o início e a lista, e **`Transicao`** as aplica na tela.
 7. **`Recentes`** orienta quando os aplicativos recentes travam.
 8. **`FundoPreto`** troca o papel de parede, só quando você pede.
+9. **`Clima`** busca a previsão e as cidades, e **`Tempo`** decide o que mostrar e com que desenho. **`Json`** lê as respostas.
 
-A lista só é refeita quando um aplicativo é instalado, atualizado ou removido. O relógio só é atualizado enquanto a tela inicial está visível.
+A lista só é refeita quando um aplicativo é instalado, atualizado ou removido. O relógio só é atualizado enquanto a tela inicial está visível, e a previsão é buscada no máximo uma vez por hora, também só com ela visível.
 
 ## Onde está cada coisa
 
@@ -64,7 +72,7 @@ app/src/main/
 ├── AndroidManifest.xml            declara o aplicativo como tela inicial
 ├── assets/                        fonte Manrope e a licença dela
 ├── java/com/lopex57/inicio/
-│   ├── MainActivity.kt            as três telas e os toques
+│   ├── MainActivity.kt            as quatro telas e os toques
 │   ├── Catalogo.kt                lista de aplicativos instalados
 │   ├── Conversor.kt               padronização dos ícones
 │   ├── Traco.kt                   separa o símbolo do fundo
@@ -72,11 +80,14 @@ app/src/main/
 │   ├── Transicao.kt               leva o arrasto para a tela
 │   ├── Recentes.kt                ajuda com os aplicativos recentes
 │   ├── FundoPreto.kt              papel de parede preto
+│   ├── Clima.kt                   busca da previsão e das cidades
+│   ├── Tempo.kt                   regras da previsão
+│   ├── Json.kt                    leitura das respostas
 │   ├── Desenho.kt                 desenhos da troca de ícone
 │   ├── Preferencias.kt            o que fica salvo
 │   └── Modelo.kt                  dados de um aplicativo e regras da busca
 └── res/                           telas, cores, textos e desenhos
-app/src/test/                      testes do arrasto
+app/src/test/                      testes do arrasto e da previsão
 docs/                              documentação
 instaladores/                      um instalador por versão
 ```
@@ -97,6 +108,7 @@ O arquivo sai em `app/build/outputs/apk/debug`. Para rodar os testes, use `./gra
 
 | Versão | O que mudou |
 |---|---|
+| 1.4 | Previsão do tempo ao lado do relógio, próximos cinco dias e escolha da cidade |
 | 1.3.1 | A tela acompanha o dedo ao abrir e fechar a lista, e correção nos aplicativos recentes |
 | 1.3 | Barrinha de opções ao segurar, arrastar para abrir os aplicativos, início sem busca e fundo preto |
 | 1.2 | Ícones sem círculo em volta, maiores e alinhados com o texto |
