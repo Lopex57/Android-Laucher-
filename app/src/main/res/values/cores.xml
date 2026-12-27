@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="fundo">#0E1110</color>
-    <color name="texto">#E9ECE6</color>
-    <color name="texto_suave">#A9B2AA</color>
-    <color name="circulo">#1E2422</color>
-    <color name="borda">#343C38</color>
-    <color name="borda_ativa">#5C6861</color>
+    <color name="fundo">#000000</color>
+    <color name="texto">#FFFFFF</color>
+    <color name="texto_suave">#ADADAD</color>
+    <color name="circulo">#29FFFFFF</color>
+    <color name="borda">#4DFFFFFF</color>
+    <color name="borda_ativa">#73FFFFFF</color>
 </resources>
