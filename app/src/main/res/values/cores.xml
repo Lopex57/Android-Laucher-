@@ -3,7 +3,6 @@
     <color name="fundo">#000000</color>
     <color name="texto">#FFFFFF</color>
     <color name="texto_suave">#ADADAD</color>
-    <color name="circulo">#29FFFFFF</color>
     <color name="borda">#4DFFFFFF</color>
     <color name="borda_ativa">#73FFFFFF</color>
 </resources>

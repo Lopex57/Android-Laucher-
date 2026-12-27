@@ -38,10 +38,9 @@
 
     <ImageView
         android:id="@+id/previa"
-        android:layout_width="112dp"
-        android:layout_height="112dp"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
         android:layout_marginTop="20dp"
-        android:background="@drawable/circulo"
         android:importantForAccessibility="no" />
 
     <TextView
