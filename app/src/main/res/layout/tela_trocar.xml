@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/trocar"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingStart="32dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="32dp"
+    android:paddingBottom="8dp"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginStart="-14dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/trocar_voltar"
+            android:layout_width="48dp"
+            android:layout_height="56dp"
+            android:background="@null"
+            android:contentDescription="@string/voltar"
+            android:src="@drawable/ic_voltar" />
+
+        <TextView
+            android:id="@+id/trocar_titulo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:text="@string/trocar"
+            android:textColor="@color/texto"
+            android:textSize="22sp" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/previa"
+        android:layout_width="112dp"
+        android:layout_height="112dp"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/circulo"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/previa_nome"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/texto"
+        android:textSize="20sp" />
+
+    <TextView
+        android:id="@+id/fixar"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:gravity="center"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:textColor="@color/texto_suave"
+        android:textSize="15sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="12dp"
+        android:text="@string/escolha"
+        android:textColor="@color/texto_suave"
+        android:textSize="15sp" />
+
+    <GridView
+        android:id="@+id/desenhos"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:listSelector="@android:color/transparent"
+        android:numColumns="4"
+        android:overScrollMode="never"
+        android:scrollbars="none"
+        android:verticalSpacing="16dp" />
+
+    <TextView
+        android:id="@+id/usar"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/botao"
+        android:gravity="center"
+        android:text="@string/usar"
+        android:textColor="@color/fundo"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/automatico"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:gravity="center"
+        android:text="@string/automatico"
+        android:textColor="@color/texto_suave"
+        android:textSize="15sp" />
+</LinearLayout>
