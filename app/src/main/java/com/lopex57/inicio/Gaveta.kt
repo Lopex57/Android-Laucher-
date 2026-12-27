@@ -198,7 +198,7 @@ class Gaveta(
     private fun segundos(agora: Long): Float = max(0L, agora - inicioDaMola) / 1e9f
 
     private companion object {
-        /** O launcher do Android também espera 200 ms antes de aceitar um impulso nesse caso. */
+        /** O launcher do Android usa a mesma espera quando um gesto passa de uma tela para outra. */
         const val PAUSA = 200_000_000L
     }
 }
