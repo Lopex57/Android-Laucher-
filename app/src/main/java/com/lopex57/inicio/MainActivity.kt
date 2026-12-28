@@ -36,9 +36,9 @@ import android.widget.Toast
 import java.util.Date
 import java.util.Locale
 
-/** A tela inicial. As quatro telas ficam aqui; a [Transicao] move as duas primeiras. */
+/** A tela inicial. As cinco telas ficam aqui; a [Transicao] move as duas primeiras. */
 class MainActivity : Activity() {
-    private enum class Tela { INICIO, BUSCA, TROCAR, CIDADE }
+    private enum class Tela { INICIO, BUSCA, TROCAR, CIDADE, PASTA }
 
     private lateinit var preferencias: Preferencias
     private lateinit var catalogo: Catalogo
@@ -46,6 +46,9 @@ class MainActivity : Activity() {
     private lateinit var transicao: Transicao
     private lateinit var recentes: Recentes
     private lateinit var clima: Clima
+    private lateinit var opcoes: Opcoes
+    private lateinit var formulario: Formulario
+    private val recado = Recado()
     private lateinit var letraFina: Typeface
     private lateinit var letra: Typeface
     private lateinit var letraMedia: Typeface
@@ -53,10 +56,10 @@ class MainActivity : Activity() {
     private lateinit var campo: EditText
     private lateinit var hora: TextView
     private lateinit var data: TextView
+    private lateinit var espaco: View
     private lateinit var areaDosFavoritos: LinearLayout
     private lateinit var previa: ImageView
     private lateinit var lista: ListView
-    private lateinit var opcoes: View
     private lateinit var tempoIcone: ImageView
     private lateinit var tempoAgora: TextView
     private lateinit var tempoMaxima: TextView
@@ -67,15 +70,21 @@ class MainActivity : Activity() {
     private lateinit var campoCidade: EditText
     private lateinit var vazioCidade: TextView
 
-    /** A tela que aparece por cima das outras, de uma vez: trocar ícone ou escolher a cidade. */
+    /** A tela que aparece por cima das outras, de uma vez: trocar ícone, cidade ou pasta. */
     private var sobreposta: Tela? = null
     private var linhasQueCabem = 5
     private var cidades: List<Cidade> = emptyList()
     private val atraso = Handler(Looper.getMainLooper())
     private var todos: List<App> = emptyList()
     private var filtrados: List<App> = emptyList()
+    private var arrumacao = Arrumacao(emptyList(), emptyList())
+
+    /** O código da pasta que está aberta no início, no lugar dos itens dele. */
+    private var pastaAberta: String? = null
+
+    /** De quem é o ícone que está sendo trocado: um aplicativo ou uma pasta. */
     private var appEmTroca: App? = null
-    private var appDasOpcoes: App? = null
+    private var pastaEmTroca: Pasta? = null
     private var desenhoEscolhido: Desenho? = null
     private var logotipoGrande: Bitmap? = null
 
@@ -93,6 +102,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         preferencias = Preferencias(this)
+        preferencias.arrumacao?.let { arrumacao = it }
         fundoPreto = FundoPreto(this)
         recentes = Recentes(this) { abrirNoSistema(it, R.string.nao_abriu) }
         clima = Clima(preferencias) { mostrarTempo() }
@@ -109,11 +119,11 @@ class MainActivity : Activity() {
         prepararBusca()
         prepararTransicao()
         prepararTroca()
-        prepararOpcoes()
+        prepararPastas()
 
         catalogo = Catalogo(
             applicationContext,
-            primeiros = { preferencias.favoritos.orEmpty() },
+            primeiros = { preferencias.arrumacao?.apps.orEmpty() },
             aoMudar = { apps -> receberApps(apps) }
         )
         catalogo.iniciar()
@@ -135,8 +145,10 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         unregisterReceiver(relogio)
-        fecharOpcoes()
+        opcoes.fechar()
+        recado.esconder()
         fecharDias()
+        fecharPasta(comMovimento = false)
         mostrar(Tela.INICIO, comMovimento = false)
         super.onStop()
     }
@@ -150,20 +162,21 @@ class MainActivity : Activity() {
     /** Chamado quando o botão ou gesto de início é usado com o launcher já aberto. */
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
-        fecharOpcoes()
+        opcoes.fechar()
         if (tela == Tela.INICIO) fecharDias()
+        fecharPasta(comMovimento = tela == Tela.INICIO)
         mostrar(Tela.INICIO)
     }
 
     @Deprecated("Deprecated in Java")
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (fecharOpcoes()) return
+        if (opcoes.fechar()) return
         when (tela) {
-            Tela.TROCAR -> voltarDaTroca()
+            Tela.TROCAR, Tela.PASTA -> voltar()
             Tela.BUSCA, Tela.CIDADE -> mostrar(Tela.INICIO)
-            // No início não há para onde voltar.
-            Tela.INICIO -> if (!fecharDias() && !ehPadrao()) super.onBackPressed()
+            // Sem nada aberto no início, não há para onde voltar.
+            Tela.INICIO -> if (!fecharPasta() && !fecharDias() && !ehPadrao()) super.onBackPressed()
         }
     }
 
@@ -173,6 +186,10 @@ class MainActivity : Activity() {
         hora = findViewById<TextView>(R.id.hora)
         data = findViewById<TextView>(R.id.data)
         areaDosFavoritos = findViewById<LinearLayout>(R.id.favoritos)
+        areaDosFavoritos.forceHasOverlappingRendering(false)
+        espaco = findViewById<View>(R.id.espaco)
+        espaco.setOnClickListener { fecharPasta() }
+        espaco.isClickable = false
         hora.typeface = letraFina
         hora.fontFeatureSettings = "tnum"
         hora.setOnLongClickListener {
@@ -196,6 +213,7 @@ class MainActivity : Activity() {
 
     /** Um aviso por vez: primeiro virar a tela inicial, depois o fundo preto. */
     private fun atualizarAvisos() {
+        val antes = avisosAMostra()
         val padrao = ehPadrao()
         val oferecerFundo = padrao && !preferencias.dispensouFundoPreto && fundoPreto.podeOferecer()
         findViewById<View>(R.id.definir_padrao).visibility = if (padrao) View.GONE else View.VISIBLE
@@ -206,6 +224,8 @@ class MainActivity : Activity() {
         val leitorDeTela = getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
         val mostrarDica = leitorDeTela || !preferencias.conheceOGesto
         findViewById<View>(R.id.dica).visibility = if (mostrarDica) View.VISIBLE else View.GONE
+        // Em telas baixas, a altura das linhas depende de quantos avisos há embaixo delas.
+        if (avisosAMostra() != antes) montarInicio()
     }
 
     private fun atualizarRelogio() {
@@ -282,13 +302,20 @@ class MainActivity : Activity() {
         if (abertos) preencherDias(quadro)
     }
 
-    /** Os próximos dias abrem no espaço vazio abaixo da data, sem empurrar os favoritos. */
+    /** Os próximos dias abrem no espaço vazio abaixo da data, sem empurrar a lista. */
     private fun abrirDias() {
-        val espaco = findViewById<View>(R.id.espaco)
-        val rodape = dp(20 + 8 + 48)
-        linhasQueCabem = if (espaco.height == 0 && findViewById<View>(R.id.inicio).height == 0) 5
-        else ((espaco.height - rodape) / dp(44)).coerceIn(0, 5)
+        // Eles e uma pasta não cabem juntos. As linhas e os avisos voltam quando ela fecha,
+        // e só vão para a tela depois, então a conta usa a altura que cada um vai ter.
+        recado.esconder()
+        fecharPasta()
         tempoDias.visibility = View.VISIBLE
+        ajustarAltura()
+        val inicio = findViewById<View>(R.id.inicio)
+        val daLista = (0 until areaDosFavoritos.childCount).sumOf { areaDosFavoritos.getChildAt(it).layoutParams.height }
+        val ocupado = inicio.paddingTop + findViewById<View>(R.id.cabecalho).height + daLista +
+            avisosAMostra() * dp(48) + inicio.paddingBottom
+        val rodape = dp(20 + 8 + 48)
+        linhasQueCabem = if (inicio.height == 0) 5 else ((inicio.height - ocupado - rodape) / dp(44)).coerceIn(0, 5)
         mostrarTempo()
     }
 
@@ -296,6 +323,7 @@ class MainActivity : Activity() {
     private fun fecharDias(): Boolean {
         if (tempoDias.visibility != View.VISIBLE) return false
         tempoDias.visibility = View.GONE
+        ajustarAltura()
         mostrarTempo()
         return true
     }
@@ -304,8 +332,7 @@ class MainActivity : Activity() {
         tempoLinhas.removeAllViews()
         val proximos = quadro?.proximos.orEmpty().take(linhasQueCabem)
         for (dia in proximos) {
-            val linha = layoutInflater.inflate(R.layout.item_dia, tempoLinhas, false)
-            aplicarLetra(linha)
+            val linha = inflar(R.layout.item_dia, tempoLinhas)
             linha.findViewById<TextView>(R.id.dia_nome).text = dia.nome
             linha.findViewById<ImageView>(R.id.dia_icone).setImageResource(recurso(dia.figura))
             linha.findViewById<TextView>(R.id.dia_maxima).text = "${dia.maxima}°"
@@ -337,7 +364,8 @@ class MainActivity : Activity() {
         Figura.LUANUVEM -> R.drawable.tempo_luanuvem
     }
 
-    private fun dp(valor: Int): Int = (valor * resources.displayMetrics.density).toInt()
+    /** Arredonda como o Android faz com as medidas das telas. */
+    private fun dp(valor: Int): Int = (valor * resources.displayMetrics.density + 0.5f).toInt()
 
     // ---------- Escolher a cidade ----------
 
@@ -411,36 +439,206 @@ class MainActivity : Activity() {
         override fun getItem(posicao: Int): Any = cidades[posicao]
         override fun getItemId(posicao: Int): Long = posicao.toLong()
         override fun getView(posicao: Int, reaproveitada: View?, pai: ViewGroup?): View {
-            val linha = reaproveitada
-                ?: layoutInflater.inflate(R.layout.item_cidade, pai, false).also { aplicarLetra(it) }
+            val linha = reaproveitada ?: inflar(R.layout.item_cidade, pai)
             linha.findViewById<TextView>(R.id.cidade_nome).text = cidades[posicao].nome
             linha.findViewById<TextView>(R.id.cidade_regiao).text = cidades[posicao].regiao
             return linha
         }
     }
 
-    private fun receberApps(apps: List<App>) {
-        todos = apps
-        if (preferencias.favoritos == null && apps.isNotEmpty()) {
-            preferencias.favoritos = FAVORITOS_INICIAIS.mapNotNull { desenho ->
-                apps.firstOrNull { it.desenhoAutomatico == desenho }?.chave
-            }
+    // ---------- Itens do início e pastas ----------
+
+    private fun prepararPastas() {
+        opcoes = Opcoes(findViewById<View>(R.id.opcoes)) { layout, pai -> inflar(layout, pai) }
+        formulario = Formulario(
+            findViewById<View>(R.id.pasta),
+            inflar = { layout, pai -> inflar(layout, pai) },
+            desenharIcone = { vista, app -> desenharIcone(vista, app, preferencias.desenho(app.chave), app.logotipo?.naLista) },
+            avisar = { mostrarRecado(it) }
+        )
+        findViewById<TextView>(R.id.pasta_titulo).typeface = letraMedia
+        findViewById<TextView>(R.id.pasta_salvar).typeface = letraMedia
+        for (lugar in intArrayOf(R.id.recado_inicio, R.id.recado_busca, R.id.recado_pasta)) {
+            findViewById<View>(lugar).findViewById<TextView>(R.id.recado_voltar).typeface = letraMedia
         }
-        mostrarFavoritos()
-        filtrar()
+        findViewById<View>(R.id.pasta_voltar).setOnClickListener { voltar() }
+        findViewById<View>(R.id.pasta_salvar).setOnClickListener { salvarPasta() }
     }
 
-    private fun mostrarFavoritos() {
-        areaDosFavoritos.removeAllViews()
-        val porChave = todos.associateBy { it.chave }
-        for (app in preferencias.favoritos.orEmpty().mapNotNull { porChave[it] }) {
-            val linha = layoutInflater.inflate(R.layout.item_favorito, areaDosFavoritos, false)
-            aplicarLetra(linha)
-            preencherLinha(linha, app, app.logotipo?.noInicio)
-            linha.setOnClickListener { abrir(app, it) }
-            linha.setOnLongClickListener { abrirOpcoes(app, it); true }
-            areaDosFavoritos.addView(linha)
+    private fun receberApps(apps: List<App>) {
+        todos = apps
+        if (preferencias.arrumacao == null && apps.isNotEmpty()) {
+            val iniciais = FAVORITOS_INICIAIS.mapNotNull { desenho ->
+                apps.firstOrNull { it.desenhoAutomatico == desenho }?.chave
+            }
+            arrumacao = Arrumacao(iniciais, emptyList())
+            preferencias.arrumacao = arrumacao
         }
+        montarInicio()
+        filtrar()
+        if (sobreposta == Tela.PASTA) formulario.receber(todos)
+    }
+
+    /** Os itens do início ou, com uma pasta aberta, os aplicativos dela no mesmo lugar. */
+    private fun montarInicio() {
+        areaDosFavoritos.removeAllViews()
+        val pasta = pastaAberta?.let { arrumacao.pasta(it) }
+        pastaAberta = pasta?.codigo
+        espaco.isClickable = pasta != null
+        findViewById<View>(R.id.avisos).visibility = if (pasta != null) View.GONE else View.VISIBLE
+        if (todos.isEmpty()) return
+
+        val porChave = todos.associateBy { it.chave }
+        if (pasta != null) {
+            porCabecalho(pasta)
+            for (chave in pasta.apps) porChave[chave]?.let { porAplicativo(it) }
+            if (!pasta.cheia) porAdicionar(pasta)
+        } else {
+            for (item in arrumacao.itens) {
+                val outra = arrumacao.pasta(item)
+                if (outra != null) porPasta(outra) else porChave[item]?.let { porAplicativo(it) }
+            }
+        }
+        ajustarAltura()
+    }
+
+    private fun porAplicativo(app: App) {
+        val linha = novaLinha()
+        preencherLinha(linha, app, app.logotipo?.noInicio)
+        linha.setOnClickListener { abrir(app, it) }
+        linha.setOnLongClickListener { abrirOpcoes(app, it); true }
+    }
+
+    private fun porPasta(pasta: Pasta) {
+        val linha = novaLinha()
+        linha.findViewById<TextView>(R.id.nome).text = pasta.nome
+        linha.findViewById<ImageView>(R.id.icone).setImageResource(iconeDaPasta(pasta))
+        linha.contentDescription = getString(R.string.uma_pasta, pasta.nome)
+        linha.setOnClickListener { abrirPasta(pasta) }
+        linha.setOnLongClickListener { abrirOpcoes(pasta, it); true }
+    }
+
+    private fun porCabecalho(pasta: Pasta) {
+        val linha = novaLinha()
+        val nome = linha.findViewById<TextView>(R.id.nome)
+        nome.text = pasta.nome
+        nome.typeface = letraMedia
+        linha.findViewById<ImageView>(R.id.icone).setImageResource(R.drawable.ic_voltar)
+        linha.contentDescription = getString(R.string.fechar_pasta, pasta.nome)
+        linha.setOnClickListener { fecharPasta() }
+    }
+
+    private fun porAdicionar(pasta: Pasta) {
+        val linha = novaLinha()
+        val nome = linha.findViewById<TextView>(R.id.nome)
+        nome.setText(R.string.adicionar)
+        nome.setTextColor(getColor(R.color.texto_suave))
+        val icone = linha.findViewById<ImageView>(R.id.icone)
+        icone.setImageResource(R.drawable.ic_mais)
+        icone.alpha = 0.68f
+        linha.setOnClickListener { abrirFormulario(pasta, null) }
+    }
+
+    private fun novaLinha(): View =
+        inflar(R.layout.item_favorito, areaDosFavoritos).also { areaDosFavoritos.addView(it) }
+
+    /** Em telas baixas as linhas encolhem, para caber uma pasta cheia ou os próximos dias. */
+    private fun ajustarAltura() {
+        val dosDias = if (tempoDias.visibility == View.VISIBLE) UM_DIA else 0
+        val livre = resources.configuration.screenHeightDp - 48 * avisosAMostra() - dosDias
+        val altura = dp(alturaDaLinha(livre, areaDosFavoritos.childCount))
+        for (i in 0 until areaDosFavoritos.childCount) {
+            val linha = areaDosFavoritos.getChildAt(i)
+            if (linha.layoutParams.height == altura) continue
+            linha.layoutParams.height = altura
+            linha.requestLayout()
+        }
+    }
+
+    /** Com uma pasta aberta, eles dão lugar aos aplicativos dela. */
+    private fun avisosAMostra(): Int =
+        if (pastaAberta != null) 0 else AVISOS.count { findViewById<View>(it).visibility == View.VISIBLE }
+
+    private fun iconeDaPasta(pasta: Pasta): Int =
+        preferencias.desenho(pasta.codigo)?.recurso ?: R.drawable.ic_pasta
+
+    private fun abrirPasta(pasta: Pasta) {
+        fecharDias()
+        recado.esconder()
+        pastaAberta = pasta.codigo
+        montarInicio()
+        surgir(areaDosFavoritos)
+    }
+
+    /** Devolve verdadeiro se havia uma pasta aberta. */
+    private fun fecharPasta(comMovimento: Boolean = true): Boolean {
+        if (pastaAberta == null) return false
+        pastaAberta = null
+        montarInicio()
+        if (comMovimento) surgir(areaDosFavoritos)
+        return true
+    }
+
+    private fun surgir(vista: View) {
+        vista.alpha = 0f
+        vista.animate().alpha(1f).setDuration(160)
+    }
+
+    /** Sem os aplicativos que já foram desinstalados, para não ocuparem lugar. */
+    private fun arrumacaoAtual(): Arrumacao = arrumacao.so(todos.map { it.chave }.toSet())
+
+    private fun guardar(nova: Arrumacao) {
+        recado.esconder()
+        arrumacao = nova
+        preferencias.arrumacao = nova
+        montarInicio()
+    }
+
+    /** Guarda e conta o que mudou, com a chance de voltar atrás. */
+    private fun mudar(nova: Arrumacao, texto: String) {
+        val antes = arrumacao
+        val aberta = pastaAberta
+        guardar(nova)
+        mostrarRecado(texto) {
+            if (tela == Tela.INICIO) pastaAberta = aberta
+            guardar(antes)
+        }
+    }
+
+    /** O recado aparece na tela que está aberta. */
+    private fun mostrarRecado(texto: String, voltarAtras: (() -> Unit)? = null) {
+        val lugar = when (tela) {
+            Tela.PASTA -> R.id.recado_pasta
+            Tela.BUSCA -> R.id.recado_busca
+            else -> R.id.recado_inicio
+        }
+        // No início ele usa o mesmo vazio dos próximos dias.
+        if (lugar == R.id.recado_inicio) fecharDias()
+        recado.mostrar(findViewById<View>(lugar), texto, voltarAtras)
+    }
+
+    // ---------- Criar e editar uma pasta ----------
+
+    private fun abrirFormulario(pasta: Pasta?, origem: App?) {
+        recado.esconder()
+        formulario.abrir(pasta, origem, todos, arrumacao)
+        mostrar(Tela.PASTA)
+        findViewById<View>(R.id.pasta).requestFocus()
+    }
+
+    private fun salvarPasta() {
+        val atual = arrumacaoAtual()
+        val pasta = formulario.pasta
+        val nova = if (pasta != null) atual.editar(pasta.codigo, formulario.nome, formulario.escolhidos)
+        else atual.criar(formulario.nome, formulario.escolhidos, formulario.origem)
+        if (nova == null) {
+            mostrarRecado(getString(R.string.cheio_ao_criar))
+            return
+        }
+        // Um código pode ser reaproveitado; o ícone da pasta antiga, não.
+        for (criada in nova.pastas) if (atual.pasta(criada.codigo) == null) preferencias.salvarDesenho(criada.codigo, null)
+        guardar(nova)
+        mostrar(Tela.INICIO)
     }
 
     // ---------- Busca ----------
@@ -481,8 +679,7 @@ class MainActivity : Activity() {
         override fun getItem(posicao: Int): Any = filtrados[posicao]
         override fun getItemId(posicao: Int): Long = posicao.toLong()
         override fun getView(posicao: Int, reaproveitada: View?, pai: ViewGroup?): View {
-            val linha = reaproveitada
-                ?: layoutInflater.inflate(R.layout.item_app, pai, false).also { aplicarLetra(it) }
+            val linha = reaproveitada ?: inflar(R.layout.item_app, pai)
             val app = filtrados[posicao]
             preencherLinha(linha, app, app.logotipo?.naLista)
             return linha
@@ -507,7 +704,7 @@ class MainActivity : Activity() {
      * baixo a partir do topo volta. Os outros toques seguem o caminho normal.
      */
     override fun dispatchTouchEvent(toque: MotionEvent): Boolean {
-        val livre = sobreposta == null && opcoes.visibility != View.VISIBLE
+        val livre = sobreposta == null && !opcoes.abertas
         return transicao.tratar(toque, livre) || super.dispatchTouchEvent(toque)
     }
 
@@ -526,6 +723,7 @@ class MainActivity : Activity() {
             if (lista.canScrollList(-1)) lista.setSelection(0)
             return
         }
+        fecharPasta(comMovimento = false)
         // O teclado só abre ao tocar no campo, para a lista aparecer inteira.
         findViewById<View>(R.id.busca).requestFocus()
         if (comDedo && !preferencias.conheceOGesto) {
@@ -540,67 +738,66 @@ class MainActivity : Activity() {
         teclado.hideSoftInputFromWindow(foco.windowToken, 0)
     }
 
-    // ---------- Opções do aplicativo ----------
+    // ---------- Opções ao segurar ----------
 
-    private fun prepararOpcoes() {
-        opcoes = findViewById<View>(R.id.opcoes)
-        opcoes.setOnClickListener { fecharOpcoes() }
-        aoEscolher(R.id.opcao_fixar) { alternarFavorito(it) }
-        aoEscolher(R.id.opcao_icone) { trocarIcone(it) }
-        aoEscolher(R.id.opcao_atualizar) { atualizar(it) }
-        aoEscolher(R.id.opcao_excluir) { excluir(it) }
-    }
-
-    private fun aoEscolher(botao: Int, acao: (App) -> Unit) {
-        findViewById<View>(botao).setOnClickListener {
-            val app = appDasOpcoes
-            fecharOpcoes()
-            if (app != null) acao(app)
-        }
-    }
-
-    /** Mostra a barrinha logo acima do aplicativo ou, sem espaço, logo abaixo. */
     private fun abrirOpcoes(app: App, linha: View) {
-        appDasOpcoes = app
         transicao.desistir()
-        val fixado = app.chave in preferencias.favoritos.orEmpty()
-        findViewById<TextView>(R.id.opcao_fixar).setText(if (fixado) R.string.desafixar else R.string.fixar)
-        findViewById<View>(R.id.opcao_excluir).visibility = if (app.podeExcluir) View.VISIBLE else View.GONE
-
-        val raiz = findViewById<View>(R.id.raiz)
-        val posicaoDaLinha = IntArray(2)
-        val posicaoDaRaiz = IntArray(2)
-        linha.getLocationInWindow(posicaoDaLinha)
-        raiz.getLocationInWindow(posicaoDaRaiz)
-        val barra = findViewById<View>(R.id.barra)
-        val altura = barra.layoutParams.height
-        val topoDaLinha = posicaoDaLinha[1] - posicaoDaRaiz[1] - raiz.paddingTop
-        val acima = topoDaLinha - altura
-        barra.translationY = (if (acima >= 0) acima else topoDaLinha + linha.height).toFloat()
-        opcoes.visibility = View.VISIBLE
-    }
-
-    /** Devolve verdadeiro se a barrinha estava aberta. */
-    private fun fecharOpcoes(): Boolean {
-        if (opcoes.visibility != View.VISIBLE) return false
-        opcoes.visibility = View.GONE
-        appDasOpcoes = null
-        return true
-    }
-
-    private fun alternarFavorito(app: App) {
-        // Descarta os que já foram desinstalados, para não ocuparem lugar.
-        val instalados = todos.map { it.chave }.toSet()
-        val atuais = preferencias.favoritos.orEmpty().filter { it in instalados }
-        preferencias.favoritos = when {
-            app.chave in atuais -> atuais - app.chave
-            atuais.size < Preferencias.MAXIMO_DE_FAVORITOS -> atuais + app.chave
-            else -> {
-                Toast.makeText(this, R.string.cheio, Toast.LENGTH_SHORT).show()
-                return
-            }
+        val lista = ArrayList<Opcao>()
+        if (tela == Tela.INICIO && pastaAberta != null) {
+            lista += Opcao(R.drawable.ic_pasta_menos, R.string.opcao_tirar_da_pasta) { tirarDaPasta(app) }
+        } else {
+            lista += if (app.chave in arrumacao.itens) Opcao(R.drawable.ic_casa, R.string.opcao_tirar_do_inicio) { tirarDoInicio(app) }
+            else Opcao(R.drawable.ic_casa, R.string.opcao_por_no_inicio) { porNoInicio(app) }
+            lista += Opcao(R.drawable.ic_pasta_mais, R.string.opcao_por_em_pasta) { escolherPasta(app) }
         }
-        mostrarFavoritos()
+        lista += Opcao(R.drawable.ic_lapis, R.string.opcao_trocar) { trocarIcone(app) }
+        lista += Opcao(R.drawable.ic_atualizar, R.string.opcao_atualizar) { atualizar(app) }
+        if (app.podeExcluir) lista += Opcao(R.drawable.ic_excluir, R.string.opcao_excluir) { excluir(app) }
+        opcoes.mostrar(linha, lista)
+    }
+
+    private fun abrirOpcoes(pasta: Pasta, linha: View) {
+        transicao.desistir()
+        opcoes.mostrar(linha, listOf(
+            Opcao(R.drawable.ic_lista, R.string.opcao_editar_pasta) { abrirFormulario(pasta, null) },
+            Opcao(R.drawable.ic_lapis, R.string.opcao_trocar) { trocarIcone(pasta) },
+            Opcao(R.drawable.ic_pasta_fora, R.string.opcao_desfazer_pasta) {
+                mudar(arrumacaoAtual().desfazer(pasta.codigo), getString(R.string.pasta_desfeita, pasta.nome))
+            }
+        ))
+    }
+
+    private fun porNoInicio(app: App) {
+        val nova = arrumacaoAtual().porNoInicio(app.chave)
+        if (nova == null) mostrarRecado(getString(R.string.cheio))
+        else mudar(nova, getString(R.string.foi_para_inicio, app.nome))
+    }
+
+    private fun tirarDoInicio(app: App) =
+        mudar(arrumacaoAtual().tirarDoInicio(app.chave), getString(R.string.saiu_do_inicio, app.nome))
+
+    private fun tirarDaPasta(app: App) {
+        val nova = arrumacaoAtual().tirarDaPasta(app.chave)
+        val voltou = app.chave in nova.itens
+        mudar(nova, getString(if (voltou) R.string.voltou_para_inicio else R.string.saiu_da_pasta, app.nome))
+    }
+
+    /** Pergunta a pasta. Se ainda não houver outra, vai direto criar uma. */
+    private fun escolherPasta(app: App) {
+        val outras = arrumacao.pastas.filter { app.chave !in it.apps }
+        if (outras.isEmpty()) {
+            abrirFormulario(null, app)
+            return
+        }
+        val destinos = outras.map { pasta -> Destino(iconeDaPasta(pasta), pasta.nome) { porNaPasta(app, pasta) } }
+        val nova = Destino(R.drawable.ic_mais, getString(R.string.nova_pasta)) { abrirFormulario(null, app) }
+        opcoes.perguntar(getString(R.string.qual_pasta, app.nome), destinos + nova)
+    }
+
+    private fun porNaPasta(app: App, pasta: Pasta) {
+        val nova = arrumacaoAtual().porNaPasta(app.chave, pasta.codigo)
+        if (nova == null) mostrarRecado(getString(R.string.pasta_cheia, pasta.nome, Pasta.MAXIMO))
+        else mudar(nova, getString(R.string.foi_para_pasta, app.nome, pasta.nome))
     }
 
     /** Só a loja pode atualizar um aplicativo, então abre a página dele lá. */
@@ -632,13 +829,14 @@ class MainActivity : Activity() {
         previa = findViewById<ImageView>(R.id.previa)
         findViewById<TextView>(R.id.usar).typeface = letraMedia
         findViewById<TextView>(R.id.trocar_titulo).typeface = letraMedia
-        findViewById<View>(R.id.trocar_voltar).setOnClickListener { voltarDaTroca() }
+        findViewById<View>(R.id.trocar_voltar).setOnClickListener { voltar() }
         findViewById<View>(R.id.automatico).setOnClickListener { escolherDesenho(null) }
         findViewById<View>(R.id.usar).setOnClickListener {
-            appEmTroca?.let { preferencias.salvarDesenho(it, desenhoEscolhido) }
-            mostrarFavoritos()
+            val dono = appEmTroca?.chave ?: pastaEmTroca?.codigo
+            if (dono != null) preferencias.salvarDesenho(dono, desenhoEscolhido)
+            montarInicio()
             listaDeApps.notifyDataSetChanged()
-            voltarDaTroca()
+            voltar()
         }
         val grade = findViewById<GridView>(R.id.desenhos)
         grade.adapter = gradeDeDesenhos
@@ -647,9 +845,10 @@ class MainActivity : Activity() {
 
     private fun trocarIcone(app: App) {
         appEmTroca = app
+        pastaEmTroca = null
         logotipoGrande = null
         findViewById<TextView>(R.id.previa_nome).text = app.nome
-        escolherDesenho(preferencias.desenho(app))
+        escolherDesenho(preferencias.desenho(app.chave))
         mostrar(Tela.TROCAR)
         // A prévia é quase três vezes maior que os ícones das listas, então tem a sua imagem.
         if (app.desenhoAutomatico == null) catalogo.ampliar(app) { imagem ->
@@ -660,9 +859,19 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun trocarIcone(pasta: Pasta) {
+        appEmTroca = null
+        pastaEmTroca = pasta
+        logotipoGrande = null
+        findViewById<TextView>(R.id.previa_nome).text = pasta.nome
+        escolherDesenho(preferencias.desenho(pasta.codigo))
+        mostrar(Tela.TROCAR)
+    }
+
     private fun escolherDesenho(desenho: Desenho?) {
         desenhoEscolhido = desenho
         appEmTroca?.let { desenharIcone(previa, it, desenho, logotipoGrande) }
+        if (pastaEmTroca != null) previa.setImageResource(desenho?.recurso ?: R.drawable.ic_pasta)
         gradeDeDesenhos.notifyDataSetChanged()
     }
 
@@ -690,16 +899,15 @@ class MainActivity : Activity() {
         get() = sobreposta ?: if (transicao.aberta) Tela.BUSCA else Tela.INICIO
 
     private fun mostrar(nova: Tela, comMovimento: Boolean = true) {
-        // Trocar ícone e escolher a cidade aparecem e somem de uma vez.
+        // Trocar ícone, escolher a cidade e editar a pasta aparecem e somem de uma vez.
         val antes = sobreposta
         val deUmaVez = antes != null || !comMovimento
-        if (antes == Tela.CIDADE && nova != Tela.CIDADE) {
-            esconderTeclado()
-            sairDaCidade()
-        }
-        sobreposta = nova.takeIf { it == Tela.TROCAR || it == Tela.CIDADE }
+        if (antes != null && nova != antes) esconderTeclado()
+        if (antes == Tela.CIDADE && nova != Tela.CIDADE) sairDaCidade()
+        sobreposta = nova.takeIf { it != Tela.INICIO && it != Tela.BUSCA }
         findViewById<View>(R.id.trocar).visibility = if (sobreposta == Tela.TROCAR) View.VISIBLE else View.GONE
         findViewById<View>(R.id.cidade).visibility = if (sobreposta == Tela.CIDADE) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.pasta).visibility = if (sobreposta == Tela.PASTA) View.VISIBLE else View.GONE
         if (sobreposta != null) {
             esconderTeclado()
             transicao.esconder()
@@ -709,8 +917,8 @@ class MainActivity : Activity() {
         if (sobreposta == Tela.CIDADE && antes != Tela.CIDADE) entrarNaCidade()
     }
 
-    /** Volta para a tela de onde a troca de ícone foi aberta. */
-    private fun voltarDaTroca() = mostrar(if (transicao.aberta) Tela.BUSCA else Tela.INICIO)
+    /** Volta para a tela de onde a troca de ícone ou a pasta foi aberta. */
+    private fun voltar() = mostrar(if (transicao.aberta) Tela.BUSCA else Tela.INICIO)
 
     private fun abrir(app: App, vista: View) {
         val lugar = IntArray(2)
@@ -723,7 +931,7 @@ class MainActivity : Activity() {
 
     private fun preencherLinha(linha: View, app: App, logotipo: Bitmap?) {
         linha.findViewById<TextView>(R.id.nome).text = app.nome
-        desenharIcone(linha.findViewById<ImageView>(R.id.icone), app, preferencias.desenho(app), logotipo)
+        desenharIcone(linha.findViewById<ImageView>(R.id.icone), app, preferencias.desenho(app.chave), logotipo)
     }
 
     /**
@@ -742,6 +950,9 @@ class MainActivity : Activity() {
     private fun carregarLetra(peso: Int): Typeface =
         Typeface.Builder(assets, "manrope.ttf").setFontVariationSettings("'wght' $peso").build()
             ?: Typeface.SANS_SERIF
+
+    private fun inflar(layout: Int, pai: ViewGroup?): View =
+        layoutInflater.inflate(layout, pai, false).also { aplicarLetra(it) }
 
     private fun aplicarLetra(vista: View) {
         if (vista is TextView) vista.typeface = letra
@@ -800,6 +1011,9 @@ class MainActivity : Activity() {
     }
 
     private companion object {
+        /** Os que ficam abaixo da lista do início, com 48 dp cada um. */
+        val AVISOS = intArrayOf(R.id.definir_padrao, R.id.aviso_fundo, R.id.dica)
+
         val FAVORITOS_INICIAIS =
             listOf(Desenho.TELEFONE, Desenho.MENSAGEM, Desenho.AGENDA, Desenho.CAMERA, Desenho.MUSICA)
     }

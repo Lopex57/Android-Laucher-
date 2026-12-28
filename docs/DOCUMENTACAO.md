@@ -1,6 +1,6 @@
 # Documentação do Início
 
-Referente à versão 1.4.1.
+Referente à versão 1.5.
 
 ## Sumário
 
@@ -13,18 +13,19 @@ Referente à versão 1.4.1.
 7. [Busca](#busca)
 8. [Gesto de arrastar](#gesto-de-arrastar)
 9. [Aplicativos recentes](#aplicativos-recentes)
-10. [Opções do aplicativo](#opções-do-aplicativo)
-11. [Fundo preto](#fundo-preto)
-12. [Previsão do tempo](#previsão-do-tempo)
-13. [O que fica salvo](#o-que-fica-salvo)
-14. [Visual](#visual)
-15. [Desempenho](#desempenho)
-16. [Permissões e privacidade](#permissões-e-privacidade)
-17. [Geração do instalador](#geração-do-instalador)
-18. [Como fazer mudanças comuns](#como-fazer-mudanças-comuns)
-19. [Limitações conhecidas](#limitações-conhecidas)
-20. [O que foi testado](#o-que-foi-testado)
-21. [Histórico de versões](#histórico-de-versões)
+10. [Opções ao segurar](#opções-ao-segurar)
+11. [Pastas](#pastas)
+12. [Fundo preto](#fundo-preto)
+13. [Previsão do tempo](#previsão-do-tempo)
+14. [O que fica salvo](#o-que-fica-salvo)
+15. [Visual](#visual)
+16. [Desempenho](#desempenho)
+17. [Permissões e privacidade](#permissões-e-privacidade)
+18. [Geração do instalador](#geração-do-instalador)
+19. [Como fazer mudanças comuns](#como-fazer-mudanças-comuns)
+20. [Limitações conhecidas](#limitações-conhecidas)
+21. [O que foi testado](#o-que-foi-testado)
+22. [Histórico de versões](#histórico-de-versões)
 
 ## Objetivo e decisões
 
@@ -36,16 +37,18 @@ O objetivo é reduzir distração: poucos aplicativos à vista, sem cores disput
 | Uma só `Activity` para todas as telas | A troca é imediata, sem criar nem destruir telas |
 | Um único movimento, entre o início e a lista | A tela responde ao dedo, com pouco trabalho para o celular. O resto troca de uma vez |
 | Fundo preto puro | Em telas OLED, pontos pretos ficam apagados |
-| No máximo cinco favoritos | O limite faz parte da proposta: o resto fica na lista de aplicativos |
+| No máximo cinco itens no início | O limite faz parte da proposta: o resto fica nas pastas e na lista de aplicativos |
+| A pasta abre no lugar dos itens | Nenhuma janela por cima, e as linhas continuam com o mesmo tamanho e o mesmo jeito de tocar |
+| Tudo se organiza ao segurar um item | Arrastar já serve para abrir a lista. Um segundo arrasto, para mover ícones, se confundiria com ele |
 | Internet só para a previsão do tempo | O launcher fala com um único serviço, o Open-Meteo, e só envia a cidade digitada. Não usa a localização do celular |
 
 ## As telas
 
 ### Início
 
-Mostra hora, data, a [previsão do tempo](#previsão-do-tempo) e até cinco favoritos. Arrastar para cima abre a lista de aplicativos. Segurar o relógio abre a ajuda dos [aplicativos recentes](#aplicativos-recentes).
+Mostra hora, data, a [previsão do tempo](#previsão-do-tempo) e até cinco itens, que podem ser aplicativos ou [pastas](#pastas). Tocar em uma pasta mostra os aplicativos dela no mesmo lugar. Arrastar para cima abre a lista de aplicativos. Segurar o relógio abre a ajuda dos [aplicativos recentes](#aplicativos-recentes).
 
-Três avisos podem aparecer embaixo dos favoritos:
+Três avisos podem aparecer embaixo dos itens. Enquanto uma pasta está aberta, eles dão lugar aos aplicativos dela:
 
 | Aviso | Quando aparece |
 |---|---|
@@ -53,7 +56,7 @@ Três avisos podem aparecer embaixo dos favoritos:
 | Usar fundo preto | Depois de virar padrão, se o papel de parede não for preto. O × dispensa de vez |
 | Arraste para cima para ver os aplicativos | Até o gesto ser usado pela primeira vez. Com o leitor de tela ligado, fica sempre, e pode ser tocado |
 
-Na primeira abertura, os favoritos são escolhidos automaticamente: telefone, mensagens, agenda, câmera e música. Os que não forem encontrados ficam de fora.
+Na primeira abertura, os itens são escolhidos automaticamente: telefone, mensagens, agenda, câmera e música. Os que não forem encontrados ficam de fora.
 
 ### Lista de aplicativos
 
@@ -61,11 +64,15 @@ Mostra todos os aplicativos em ordem alfabética. O teclado só abre ao tocar no
 
 ### Trocar ícone
 
-Abre pela barrinha de opções. Permite escolher um entre 24 desenhos ou voltar ao ícone automático. A escolha só vale depois de tocar em "Usar este ícone".
+Abre pela barrinha de opções, para um aplicativo ou uma pasta. Permite escolher um entre 24 desenhos ou voltar ao ícone automático. A escolha só vale depois de tocar em "Usar este ícone".
 
 ### Escolher a cidade
 
 Abre ao tocar no tempo antes de haver uma cidade, ou no nome da cidade embaixo dos próximos dias. Tem o mesmo jeito da lista de aplicativos: seta de voltar, campo de busca e resultados com o nome e o estado. A busca acontece quando você para de digitar, a partir de duas letras. Tocar em uma cidade volta ao início, que já começa a buscar a previsão. No código, esta tela se chama `CIDADE`.
+
+### Criar e editar uma pasta
+
+Tem o nome da pasta, a lista de aplicativos com uma marca em cada um e um botão no fim. Os que já estão na pasta vêm primeiro. Quem está em outro lugar traz isso escrito ao lado, como "no início" ou "em Trabalho", porque vai sair de lá. Nada muda até tocar em "Criar pasta" ou "Salvar". No código, esta tela se chama `PASTA`.
 
 ### Navegação
 
@@ -74,11 +81,14 @@ Abre ao tocar no tempo antes de haver uma cidade, ou no nome da cidade embaixo d
 | Arrastar para cima no início | Abre a lista |
 | Puxar a lista para baixo | Rola até o topo e, continuando, vai para o início |
 | Voltar com a barrinha aberta | Só fecha a barrinha |
+| Voltar com uma pasta aberta | Fecha a pasta |
+| Voltar ao criar ou editar uma pasta | Volta para a tela de onde ela foi aberta, sem salvar |
+| Arrastar para cima com uma pasta aberta | Abre a lista. Na volta, a pasta está fechada |
 | Voltar na troca de ícone | Volta para a tela de onde ela foi aberta |
 | Voltar na lista | Vai para o início |
 | Voltar no início | Nada acontece, se for a tela inicial padrão |
-| Botão ou gesto de início | Vai para o início |
-| Sair para outro aplicativo | A tela volta para o início e a busca é limpa |
+| Botão ou gesto de início | Vai para o início e fecha a pasta |
+| Sair para outro aplicativo | A tela volta para o início, a pasta fecha e a busca é limpa |
 
 ## Como o Android reconhece o launcher
 
@@ -113,9 +123,9 @@ sequenceDiagram
     A-->>C: aplicativos
     C->>V: imagens já guardadas
     C-->>M: receberApps(lista), na linha principal
-    M->>M: desenha favoritos e lista
+    M->>M: desenha o início e a lista
     opt faltam ícones: primeira abertura ou aplicativo novo
-        C->>V: converte os favoritos
+        C->>V: converte os do início e das pastas
         C-->>M: receberApps(lista)
         C->>V: converte os outros
         C-->>M: receberApps(lista)
@@ -140,19 +150,44 @@ A tela inicial e tudo o que responde a toques.
 | `onStart` / `onStop` | Liga e desliga o aviso de minuto do relógio; ao sair, volta ao início |
 | `onNewIntent` | Trata o botão de início com o launcher já aberto |
 | `mostrar` | Troca de tela |
-| `receberApps` | Recebe a lista e define os favoritos na primeira vez |
+| `receberApps` | Recebe a lista e define os itens do início na primeira vez |
+| `montarInicio` | Põe na tela os itens do início ou, com uma pasta aberta, os aplicativos dela |
+| `abrirPasta`, `fecharPasta` | Trocam os itens de lugar, com um clareamento de 160 ms |
 | `filtrar` | Aplica a busca |
 | `dispatchTouchEvent` | Vê os toques antes das telas e os oferece à `Transicao` |
 | `aoPararTransicao` | Limpa a busca e atualiza os avisos, depois que o movimento termina |
-| `abrirOpcoes`, `fecharOpcoes` | Barrinha de opções |
-| `alternarFavorito`, `atualizar`, `excluir` | Ações da barrinha |
+| `abrirOpcoes` | Decide o que aparece ao segurar um aplicativo ou uma pasta |
+| `porNoInicio`, `tirarDoInicio`, `escolherPasta`, `porNaPasta`, `tirarDaPasta`, `atualizar`, `excluir` | Ações da barrinha |
+| `mudar`, `mostrarRecado` | Guardam a mudança e mostram o recado com "Voltar atrás" |
+| `abrirFormulario`, `salvarPasta` | Tela de criar e editar uma pasta |
 | `trocarIcone`, `escolherDesenho` | Tela de troca |
 | `atualizarAvisos` | Decide quais avisos aparecem no início |
+| `ajustarAltura` | Encolhe as linhas em telas baixas |
 | `desenharIcone` | Decide qual imagem mostrar para um aplicativo |
 | `ajustarBordas` | Reserva espaço para as barras do sistema e o teclado |
 | `ehPadrao`, `pedirParaSerPadrao` | Situação de tela inicial padrão |
 
 `ListaDeApps` e `GradeDeDesenhos` são os adaptadores da lista e da grade. Os dois reaproveitam as linhas que saem da tela.
+
+### `Pastas.kt`
+
+As regras do início, sem nada do Android. `Pasta` tem o código, o nome e os aplicativos. `Arrumacao` tem os itens e as pastas, e uma função para cada mudança possível. Ela nunca muda: cada função devolve uma arrumação nova, e a anterior serve para voltar atrás. Também lê e escreve o que fica salvo. Explicado em [Pastas](#pastas).
+
+### `Opcoes.kt`
+
+O que aparece ao segurar um item: a barrinha e o painel que pergunta a pasta. Recebe prontas as opções e o que cada uma faz, sem saber o que são aplicativos ou pastas.
+
+### `Formulario.kt`
+
+A tela de criar e editar uma pasta. Guarda o que está marcado e não salva nada: a `MainActivity` lê o nome e os escolhidos quando o botão é tocado.
+
+### `Recado.kt`
+
+A mensagem curta que aparece depois de uma mudança. Some em seis segundos, e só existe uma por vez.
+
+### `Medidas.kt`
+
+Duas contas de posição, sem nada do Android: onde a barrinha começa e a altura das linhas do início.
 
 ### `Tempo.kt`
 
@@ -206,7 +241,7 @@ Lista os 24 desenhos. Cada um tem um código, usado para salvar, o arquivo da im
 
 ### `Preferencias.kt`
 
-Lê e grava os favoritos e os ícones trocados. O limite de cinco favoritos está em `MAXIMO_DE_FAVORITOS`.
+Lê e grava o que está no início, as pastas, os ícones trocados e a previsão.
 
 ### `Modelo.kt`
 
@@ -360,20 +395,62 @@ Segurar o relógio abre uma orientação com um botão para a página do launche
 | Abrir a tela de recentes direto | No código do Android, ela é fechada para outros aplicativos |
 | Usar a permissão de acessibilidade | O Google Play Protect pode bloquear, no Brasil, a instalação de aplicativos de fora da loja que pedem essa permissão. Além disso, ela depende do mesmo launcher de fábrica, então não ajuda quando ele trava |
 
-## Opções do aplicativo
+## Opções ao segurar
 
-Segurar um aplicativo, no início ou na lista, mostra uma barrinha acima dele, ou abaixo se faltar espaço. Tocar fora ou voltar fecha.
+Segurar um item, no início ou na lista, mostra uma barrinha acima dele, ou abaixo se faltar espaço. Tocar fora ou voltar fecha.
 
-| Opção | O que faz |
+| Segurando | Opções |
 |---|---|
-| Pôr no início / Tirar do início | Muda os favoritos na hora |
-| Trocar ícone | Abre a tela de troca |
-| Atualizar | Abre a página do aplicativo na loja |
-| Excluir | Abre a confirmação do próprio Android |
+| Um aplicativo do início | Tirar do início, Pôr em pasta, Trocar ícone, Atualizar, Excluir |
+| Um aplicativo da lista | Pôr no início ou Tirar do início, Pôr em pasta, Trocar ícone, Atualizar, Excluir |
+| Um aplicativo dentro de uma pasta | Tirar da pasta, Trocar ícone, Atualizar, Excluir |
+| Uma pasta | Editar pasta, Trocar ícone, Desfazer pasta |
 
 **Atualizar** não instala nada sozinho: só a loja pode atualizar um aplicativo. A página abre mesmo que não haja versão nova. Aplicativos que não vieram da loja podem não ser encontrados.
 
-**Excluir** não aparece nos aplicativos de fábrica, porque o Android não permite removê-los.
+**Excluir** abre a confirmação do próprio Android. Não aparece nos aplicativos de fábrica, porque o Android não permite removê-los.
+
+### O recado
+
+Depois de mudar um aplicativo de lugar ou desfazer uma pasta, um recado diz o que aconteceu e oferece **Voltar atrás** por seis segundos. O mesmo lugar é usado para avisar quando algo não cabe.
+
+No início, o recado fica logo acima da lista. Se houver pouco espaço vazio, ele cobre a data enquanto aparece. Ele fica na mesma vista que a data de propósito: o Android não entrega toques fora da vista de cima, e o botão deixaria de responder.
+
+## Pastas
+
+Uma pasta ocupa um dos cinco lugares do início e leva até oito aplicativos. Os limites existem para tudo caber na tela sem rolar, já que arrastar abre a lista de aplicativos.
+
+### Como criar
+
+1. Segure um aplicativo, no início ou na lista, e toque em **Pôr em pasta**.
+2. Se já houver alguma pasta, escolha uma delas ou **Nova pasta**. Se não houver, a criação abre direto.
+3. Escreva o nome, marque os outros aplicativos e toque em **Criar pasta**.
+
+A pasta nova fica no lugar do aplicativo que foi segurado. Se ele não estava no início, ela vai para o fim.
+
+### Regras
+
+| Regra | Motivo |
+|---|---|
+| Um aplicativo fica em um lugar só, solto no início ou em uma pasta | Sem repetição, há sempre um único lugar para procurar |
+| A lista de aplicativos continua com todos, inclusive os das pastas | A pasta é um atalho, e a busca acha tudo |
+| Pôr em uma pasta um aplicativo que está em outro lugar o tira de lá | Vem da primeira regra. A tela de criação avisa onde ele está |
+| Tirar da pasta devolve ao início, se houver lugar | Se não houver, ele fica só na lista, e o recado diz isso |
+| Desfazer uma pasta não exclui nem espalha os aplicativos | Eles continuam na lista |
+| Uma pasta não pode ficar dentro de outra | Nada fica a mais de dois toques |
+
+### Detalhes
+
+- **Nome:** até 20 caracteres. Sem nome, vira "Pasta", "Pasta 2" e assim por diante.
+- **Ordem:** a mesma em que os aplicativos foram marcados. Para mudar, desmarque e marque de novo em "Editar pasta".
+- **Ícone:** o desenho de uma pasta, ou um dos 24 desenhos do launcher.
+- **Pasta vazia:** continua no início, com o convite para adicionar aplicativos, até ser desfeita.
+- **Início cheio:** uma pasta nova só cabe se levar um dos cinco itens com ela. Se não levar, um aviso explica o que fazer.
+- **Aplicativo desinstalado:** some da pasta. Se for reinstalado antes da próxima mudança no início, volta para o mesmo lugar.
+
+### Em telas baixas
+
+As linhas têm 64 dp. Quando a tela é baixa demais para uma pasta cheia ou para os próximos dias, elas encolhem até 40 dp. A conta está em `Medidas.kt`.
 
 ## Fundo preto
 
@@ -397,7 +474,7 @@ O launcher pinta o próprio fundo, mas o papel de parede costuma aparecer em out
 | Previsão com mais de três horas | Máxima e mínima de hoje, e "--°" no lugar da temperatura de agora |
 | Previsão de dias que já passaram | O mesmo que sem previsão |
 
-Se a tela for baixa, aparecem menos dias, para não cobrir os favoritos.
+Se a tela for baixa, aparecem menos dias, para não cobrir a lista.
 
 ### Cores
 
@@ -439,17 +516,20 @@ Em `SharedPreferences`, no arquivo `inicio`:
 
 | Nome | Conteúdo |
 |---|---|
-| `favoritos` | Chaves dos favoritos, uma por linha, na ordem em que aparecem |
+| `favoritos` | Os itens do início, um por linha, na ordem em que aparecem: a chave de um aplicativo ou o código de uma pasta, como `pasta:1` |
+| `pastas` | Uma pasta por linha: código, nome e chaves dos aplicativos, separados por tabulação |
 | `conhece_gesto` | Se o gesto de arrastar já foi usado |
 | `dispensou_fundo` | Se o aviso do fundo preto foi dispensado |
 | `fundo_aplicado` | Número do papel de parede preto aplicado |
-| `desenho:<chave>` | Código do desenho escolhido; ausente quando é o automático |
+| `desenho:<chave>` | Desenho escolhido para um aplicativo ou, com o código no lugar da chave, para uma pasta. Ausente quando é o automático |
 | `cidade` | Nome, estado e país, latitude e longitude da cidade da previsão |
 | `previsao` | A última resposta do Open-Meteo que deu certo, como veio |
 | `previsao_em` | Quando essa resposta chegou |
 | `previsao_tentada` | Quando foi a última tentativa, mesmo sem sucesso |
 
-Um favorito desinstalado some do início, mas continua anotado. Ele é descartado na próxima vez que os favoritos forem alterados.
+O nome `favoritos` vem das versões sem pastas. Ele foi mantido para quem atualiza encontrar o início como estava. O que estiver repetido ou estragado é ignorado na leitura.
+
+Um aplicativo desinstalado some do início e das pastas, mas continua anotado. Ele é descartado na próxima mudança no início.
 
 ## Visual
 
@@ -460,10 +540,10 @@ As cores ficam em `res/values/cores.xml`:
 | `fundo` | `#000000` | Todas as telas |
 | `texto` | `#FFFFFF` | Relógio, nomes e desenhos |
 | `texto_suave` | `#ADADAD` | Data, avisos e textos de apoio |
-| `barra` | `#1C1C1C` | Fundo da barrinha de opções |
-| `sombra` | preto a 50% | Escurece a tela atrás da barrinha |
-| `borda` | branco a 30% | Contorno da barrinha |
-| `borda_ativa` | branco a 45% | Contorno do campo na tela de busca |
+| `barra` | `#1C1C1C` | Fundo da barrinha, do painel de pastas e do recado |
+| `sombra` | preto a 50% | Escurece a tela atrás da barrinha e do painel |
+| `borda` | branco a 30% | Contorno dos três |
+| `borda_ativa` | branco a 45% | Contorno dos campos de texto e da marca vazia, na criação de pasta |
 
 As cores dos desenhos do tempo estão em [Previsão do tempo](#cores). São as únicas cores do launcher fora o preto, o branco e o cinza.
 
@@ -478,6 +558,7 @@ As cores dos desenhos do tempo estão em [Previsão do tempo](#cores). São as �
 - A previsão é buscada no máximo uma vez por hora, só com a tela inicial visível. Cada resposta tem poucos quilobytes.
 - O relógio recebe o aviso de minuto do próprio Android, e só com a tela inicial visível.
 - A lista e os ícones ficam na memória depois da primeira carga.
+- Abrir uma pasta não carrega nada: os ícones dela são os mesmos que o início já usa.
 - Conversão, leitura de arquivos e consulta de aplicativos acontecem fora da linha principal.
 - Os ícones são convertidos uma vez só, na primeira abertura depois de instalar ou atualizar o launcher. A lista aparece antes, e os ícones entram em seguida.
 - As imagens dos ícones ocupam cerca de 6 MB de memória a cada 100 aplicativos, 28% menos que na 1.4.
@@ -498,7 +579,7 @@ Desde a 1.4 há três permissões. As três são liberadas na instalação, sem 
 - A internet só é usada para os dois pedidos descritos em [O que é enviado](#o-que-é-enviado). Nenhum outro dado sai do celular.
 - A localização do celular não é usada: a cidade é a que você digita.
 - A lista de aplicativos instalados é lida, usada na tela e não é gravada. Ficam no celular apenas os ícones convertidos, cujos nomes de arquivo identificam o aplicativo.
-- `allowBackup` está ligado: se a cópia de segurança do Android estiver ativa, os favoritos e ícones escolhidos podem ir junto. Para impedir, troque para `false` no `AndroidManifest.xml`.
+- `allowBackup` está ligado: se a cópia de segurança do Android estiver ativa, os itens do início, as pastas e os ícones escolhidos podem ir junto. Para impedir, troque para `false` no `AndroidManifest.xml`.
 
 ## Geração do instalador
 
@@ -520,7 +601,7 @@ Desde a 1.4 há três permissões. As três são liberadas na instalação, sem 
 O Android só atualiza um aplicativo por cima de outro se os dois tiverem a mesma assinatura. Os instaladores deste repositório usam uma chave de testes que **não está aqui de propósito**: o repositório é público, e quem tivesse a chave poderia criar uma falsa atualização.
 
 - **Com a chave:** copie `debug.keystore` para a pasta `app`. O arquivo está no `inicio-projeto.zip` entregue junto com cada versão, e o `.gitignore` impede que ele seja enviado por engano.
-- **Sem a chave:** o Android Studio usa a do seu computador. O instalador funciona, mas é preciso desinstalar o anterior, e os favoritos se perdem.
+- **Sem a chave:** o Android Studio usa a do seu computador. O instalador funciona, mas é preciso desinstalar o anterior, e o início e as pastas se perdem.
 
 Para publicar em uma loja, crie uma chave própria e guarde-a em lugar seguro.
 
@@ -530,7 +611,7 @@ Para publicar em uma loja, crie uma chave própria e guarde-a em lugar seguro.
 ./gradlew test
 ```
 
-Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do arrasto, `TempoTest`, da previsão, `LogotipoTest`, da conversão dos ícones, e `TelasTest`, que confere se alguma tela voltou a cortar ou esticar um ícone. Eles usam JUnit, que não vai para o instalador.
+Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do arrasto, `TempoTest`, da previsão, `LogotipoTest`, da conversão dos ícones, `PastasTest`, das regras das pastas, e `TelasTest`, que confere se alguma tela voltou a cortar um ícone, esticar uma imagem ou perder toques. Eles usam JUnit, que não vai para o instalador.
 
 ### Nova versão
 
@@ -548,9 +629,11 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 
 **Adicionar um desenho.** Crie `res/drawable/desenho_nome.xml` copiando um existente e acrescente uma linha em `Desenho.kt`. Não mude o código dos desenhos que já existem, porque é ele que fica salvo.
 
-**Mudar o limite de favoritos.** Altere `MAXIMO_DE_FAVORITOS` em `Preferencias.kt` e o texto `cheio` em `res/values/textos.xml`. A tela inicial não rola, então confira se cabe.
+**Mudar os limites do início e das pastas.** Altere `MAXIMO` em `Arrumacao` e em `Pasta`, no arquivo `Pastas.kt`, e os textos `cheio` e `cheio_ao_criar` em `res/values/textos.xml`. A tela inicial não rola, então confira se cabe.
 
-**Mudar os favoritos iniciais.** Altere `FAVORITOS_INICIAIS` no fim de `MainActivity.kt`. Só vale para quem ainda não abriu o aplicativo.
+**Mudar os itens iniciais.** Altere `FAVORITOS_INICIAIS` no fim de `MainActivity.kt`. Só vale para quem ainda não abriu o aplicativo.
+
+**Mudar as opções da barrinha.** Cada opção é uma linha em `abrirOpcoes`, na `MainActivity.kt`: desenho, texto e o que ela faz. Mais de cinco ficam apertadas na largura da tela.
 
 **Mudar o jeito do arrasto.** A distância e a velocidade mínima ficam no fim de `Transicao.kt`. A rapidez com que a tela termina o movimento é `RAPIDEZ`, no fim de `Gaveta.kt`: quanto maior, mais rápido.
 
@@ -559,16 +642,15 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 ## Limitações conhecidas
 
 - Funciona só com o celular em pé.
-- Não aceita pastas, miniaplicativos nem papel de parede.
+- Não aceita miniaplicativos nem papel de parede.
 - Não mostra avisos de mensagens não lidas.
 - Se o aplicativo só traz um ícone pequeno, o contorno sai firme, mas os detalhes que não existem na imagem original não têm como aparecer.
 - Fotos e ícones em que o desenho vai até a beirada aparecem inteiros, em tons de cinza, e não como símbolo branco.
-- Não permite reordenar os favoritos: um novo entra sempre no fim.
+- Não permite reordenar os itens do início: um novo entra sempre no fim. A exceção é a pasta criada a partir de um aplicativo, que fica no lugar dele.
 - "Atualizar" abre a loja mesmo quando não há versão nova: o Android não informa isso a outros aplicativos.
 - O painel de atalhos e a tela de recentes pertencem ao sistema e não podem ser redesenhados.
 - Se o launcher de fábrica travar, os recentes não abrem até ele ser parado ou o celular reiniciar.
 - Aplicativos do perfil de trabalho aparecem sem marca que os diferencie.
-- Em telas muito baixas, os cinco favoritos podem não caber.
 - Os textos existem só em português.
 - A previsão usa sempre graus Celsius.
 - A cidade é escolhida pelo nome; não há como usar a localização do celular.
@@ -578,12 +660,16 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 
 | Item | Situação |
 |---|---|
-| Compilação e assinatura das sete versões | Feito |
+| Compilação e assinatura das oito versões | Feito |
 | Contas dos logotipos | 22 testes automáticos, um deles com 60 formas sorteadas em três tamanhos, conferindo que nenhum pedaço se perde |
-| Telas que cortam ou esticam ícones | 4 testes automáticos |
+| Telas que cortam ou esticam ícones, ou perdem toques | 8 testes automáticos |
 | Conversão de logotipos reais | Código do instalador testado em computador, com um Android simulado: 301 logotipos em cinco formatos de ícone. Nenhum dos 1.505 saiu cortado |
 | Carregamento da lista e dos ícones | Código do instalador testado em computador, com um Android simulado, em 7 situações |
 | Logotipos da 1.4.1 em celular | Ainda não confirmados |
+| Regras das pastas | 25 testes automáticos |
+| Pastas ligadas às telas | Código do instalador testado em computador, em um celular simulado que monta as telas do próprio aplicativo e recebe toques, em 32 situações: criar, editar, desfazer, voltar atrás, limites, aplicativo desinstalado, atualização vinda da 1.4.1 e seis tamanhos de tela |
+| Textos cortados ou espremidos | Procurados em todas as telas, em sete combinações de tamanho de tela e de letra. Só a data ganha reticências, nas telas estreitas ou com letra grande |
+| Pastas da 1.5 em celular | Ainda não confirmadas |
 | Contas do arrasto | 26 testes automáticos, um deles com 3.000 sequências sorteadas |
 | Arrasto ligado às telas | Código do instalador testado em computador, com um Android simulado, em 21 situações |
 | Arrasto da 1.3.1 em celular | Ainda não confirmado |
@@ -603,6 +689,15 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 Os testes automáticos estão em `app/src/test`. Os demais testes de computador foram feitos à parte.
 
 ## Histórico de versões
+
+### 1.5
+
+- Pastas na tela inicial, com até oito aplicativos cada uma. Elas abrem no lugar dos itens, sem janela por cima
+- Criar, editar, trocar o ícone e desfazer uma pasta, tudo ao segurar um item
+- Recado com "Voltar atrás" depois de mudar algo de lugar
+- A tela de criação mostra onde cada aplicativo está
+- Linhas do início encolhem em telas baixas, para tudo caber
+- Seta de voltar da troca de ícone corrigida: o lado esquerdo dela saía cortado desde a 1.0
 
 ### 1.4.1
 

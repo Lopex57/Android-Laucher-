@@ -8,17 +8,13 @@
     <string name="escolha">Escolha um desenho</string>
     <string name="usar">Usar este ícone</string>
     <string name="automatico">Voltar ao automático</string>
-    <string name="fixar">Pôr no início</string>
-    <string name="desafixar">Tirar do início</string>
-    <string name="cheio">O início já tem cinco aplicativos. Tire um primeiro.</string>
+    <string name="cheio">O início já tem cinco itens. Tire um primeiro</string>
     <string name="voltar">Voltar</string>
     <string name="definir_padrao">Usar como tela inicial</string>
     <string name="arraste">Arraste para cima para ver os aplicativos</string>
     <string name="fundo_preto">Usar fundo preto</string>
     <string name="dispensar">Dispensar</string>
     <string name="fundo_falhou">Este celular não permitiu trocar o papel de parede</string>
-    <string name="atualizar">Atualizar</string>
-    <string name="excluir">Excluir</string>
     <string name="sem_loja">Nenhuma loja de aplicativos encontrada</string>
     <string name="nao_excluiu">Não foi possível excluir este aplicativo</string>
     <string name="nao_abriu">Não foi possível abrir este aplicativo</string>
@@ -34,4 +30,44 @@
     <string name="escolher_cidade">Escolher cidade</string>
     <string name="tempo_credito">Dados: Open-Meteo</string>
     <string name="tempo_indisponivel">Previsão indisponível agora</string>
+
+    <!-- Barrinha de opções. A quebra deixa as opções com a mesma forma, com três ou cinco. -->
+    <string name="opcao_por_no_inicio">Pôr no\ninício</string>
+    <string name="opcao_tirar_do_inicio">Tirar do\ninício</string>
+    <string name="opcao_por_em_pasta">Pôr em\npasta</string>
+    <string name="opcao_tirar_da_pasta">Tirar da\npasta</string>
+    <string name="opcao_trocar">Trocar\nícone</string>
+    <string name="opcao_atualizar">Atualizar</string>
+    <string name="opcao_excluir">Excluir</string>
+    <string name="opcao_editar_pasta">Editar\npasta</string>
+    <string name="opcao_desfazer_pasta">Desfazer\npasta</string>
+
+    <!-- Pastas -->
+    <string name="nova_pasta">Nova pasta</string>
+    <string name="editar_pasta">Editar pasta</string>
+    <string name="qual_pasta">Pôr %1$s em qual pasta?</string>
+    <string name="adicionar">Adicionar aplicativos</string>
+    <string name="nome_da_pasta">Nome da pasta</string>
+    <string name="escolha_aplicativos">Escolha os aplicativos</string>
+    <string name="conta_da_pasta">%1$d de %2$d</string>
+    <string name="criar_pasta">Criar pasta</string>
+    <string name="salvar">Salvar</string>
+    <string name="no_inicio">no início</string>
+    <string name="na_pasta">em %1$s</string>
+    <string name="uma_pasta">Pasta %1$s</string>
+    <string name="fechar_pasta">Fechar a pasta %1$s</string>
+    <string name="marcado">%1$s, marcado</string>
+    <string name="desmarcado">%1$s, não marcado</string>
+
+    <!-- Recados -->
+    <string name="voltar_atras">Voltar atrás</string>
+    <string name="foi_para_pasta">%1$s foi para %2$s</string>
+    <string name="foi_para_inicio">%1$s foi para o início</string>
+    <string name="voltou_para_inicio">%1$s voltou para o início</string>
+    <string name="saiu_do_inicio">%1$s saiu do início e continua na lista de aplicativos</string>
+    <string name="saiu_da_pasta">%1$s saiu da pasta e continua na lista de aplicativos</string>
+    <string name="pasta_desfeita">%1$s foi desfeita. Os aplicativos continuam na lista</string>
+    <string name="pasta_cheia">%1$s já tem %2$d aplicativos</string>
+    <string name="limite_da_pasta">Cada pasta leva até %1$d aplicativos</string>
+    <string name="cheio_ao_criar">O início já tem cinco itens. Ponha um deles na pasta ou tire um primeiro</string>
 </resources>
