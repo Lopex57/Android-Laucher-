@@ -11,8 +11,8 @@ android {
         applicationId = "com.lopex57.inicio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.4"
+        versionCode = 7
+        versionName = "1.4.1"
     }
 
     // A chave de testes não fica no repositório. Com ela em app/debug.keystore, o

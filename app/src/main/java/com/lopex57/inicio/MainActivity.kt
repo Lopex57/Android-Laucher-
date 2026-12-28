@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.net.Uri
@@ -76,6 +77,7 @@ class MainActivity : Activity() {
     private var appEmTroca: App? = null
     private var appDasOpcoes: App? = null
     private var desenhoEscolhido: Desenho? = null
+    private var logotipoGrande: Bitmap? = null
 
     private val listaDeApps = ListaDeApps()
     private val gradeDeDesenhos = GradeDeDesenhos()
@@ -109,7 +111,11 @@ class MainActivity : Activity() {
         prepararTroca()
         prepararOpcoes()
 
-        catalogo = Catalogo(applicationContext) { apps -> receberApps(apps) }
+        catalogo = Catalogo(
+            applicationContext,
+            primeiros = { preferencias.favoritos.orEmpty() },
+            aoMudar = { apps -> receberApps(apps) }
+        )
         catalogo.iniciar()
     }
 
@@ -430,7 +436,7 @@ class MainActivity : Activity() {
         for (app in preferencias.favoritos.orEmpty().mapNotNull { porChave[it] }) {
             val linha = layoutInflater.inflate(R.layout.item_favorito, areaDosFavoritos, false)
             aplicarLetra(linha)
-            preencherLinha(linha, app)
+            preencherLinha(linha, app, app.logotipo?.noInicio)
             linha.setOnClickListener { abrir(app, it) }
             linha.setOnLongClickListener { abrirOpcoes(app, it); true }
             areaDosFavoritos.addView(linha)
@@ -477,7 +483,8 @@ class MainActivity : Activity() {
         override fun getView(posicao: Int, reaproveitada: View?, pai: ViewGroup?): View {
             val linha = reaproveitada
                 ?: layoutInflater.inflate(R.layout.item_app, pai, false).also { aplicarLetra(it) }
-            preencherLinha(linha, filtrados[posicao])
+            val app = filtrados[posicao]
+            preencherLinha(linha, app, app.logotipo?.naLista)
             return linha
         }
     }
@@ -640,14 +647,22 @@ class MainActivity : Activity() {
 
     private fun trocarIcone(app: App) {
         appEmTroca = app
+        logotipoGrande = null
         findViewById<TextView>(R.id.previa_nome).text = app.nome
         escolherDesenho(preferencias.desenho(app))
         mostrar(Tela.TROCAR)
+        // A prévia é quase três vezes maior que os ícones das listas, então tem a sua imagem.
+        if (app.desenhoAutomatico == null) catalogo.ampliar(app) { imagem ->
+            if (appEmTroca === app) {
+                logotipoGrande = imagem
+                escolherDesenho(desenhoEscolhido)
+            }
+        }
     }
 
     private fun escolherDesenho(desenho: Desenho?) {
         desenhoEscolhido = desenho
-        appEmTroca?.let { desenharIcone(previa, it, desenho) }
+        appEmTroca?.let { desenharIcone(previa, it, desenho, logotipoGrande) }
         gradeDeDesenhos.notifyDataSetChanged()
     }
 
@@ -706,17 +721,20 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun preencherLinha(linha: View, app: App) {
+    private fun preencherLinha(linha: View, app: App, logotipo: Bitmap?) {
         linha.findViewById<TextView>(R.id.nome).text = app.nome
-        desenharIcone(linha.findViewById<ImageView>(R.id.icone), app, preferencias.desenho(app))
+        desenharIcone(linha.findViewById<ImageView>(R.id.icone), app, preferencias.desenho(app), logotipo)
     }
 
-    /** Desenho escolhido, desenho automático ou, na falta deles, o ícone convertido. */
-    private fun desenharIcone(vista: ImageView, app: App, escolhido: Desenho?) {
+    /**
+     * Desenho escolhido, desenho automático ou, na falta deles, o ícone convertido. O
+     * [logotipo] tem de vir na medida exata da vista: esticado, ele ficaria borrado.
+     */
+    private fun desenharIcone(vista: ImageView, app: App, escolhido: Desenho?, logotipo: Bitmap?) {
         val desenho = escolhido ?: app.desenhoAutomatico
         when {
             desenho != null -> vista.setImageResource(desenho.recurso)
-            app.imagem != null -> vista.setImageBitmap(app.imagem)
+            logotipo != null -> vista.setImageBitmap(logotipo)
             else -> vista.setImageDrawable(null)
         }
     }
