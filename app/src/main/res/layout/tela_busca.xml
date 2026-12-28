@@ -72,6 +72,14 @@
             android:textColor="@color/texto_suave"
             android:textSize="17sp"
             android:visibility="gone" />
+
+        <include
+            android:id="@+id/recado_busca"
+            layout="@layout/recado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginStart="@dimen/volta_do_recuo" />
     </FrameLayout>
 
     <TextView

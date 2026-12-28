@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- O que aparece ao segurar um item. As opções e as pastas são postas por Opcoes.kt. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/opcoes"
     android:layout_width="match_parent"
@@ -16,62 +17,36 @@
         android:clickable="true"
         android:orientation="horizontal"
         android:paddingStart="6dp"
-        android:paddingEnd="6dp">
+        android:paddingEnd="6dp" />
+
+    <LinearLayout
+        android:id="@+id/painel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:background="@drawable/barra"
+        android:clickable="true"
+        android:orientation="vertical"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
 
         <TextView
-            android:id="@+id/opcao_fixar"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:drawableTop="@drawable/ic_casa"
-            android:drawablePadding="4dp"
-            android:gravity="center_horizontal"
-            android:maxLines="2"
-            android:paddingTop="14dp"
-            android:text="@string/fixar"
-            android:textColor="@color/texto"
-            android:textSize="12sp" />
+            android:id="@+id/painel_titulo"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingStart="20dp"
+            android:paddingTop="18dp"
+            android:paddingEnd="20dp"
+            android:textColor="@color/texto_suave"
+            android:textSize="14sp" />
 
-        <TextView
-            android:id="@+id/opcao_icone"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:drawableTop="@drawable/ic_lapis"
-            android:drawablePadding="4dp"
-            android:gravity="center_horizontal"
-            android:maxLines="2"
-            android:paddingTop="14dp"
-            android:text="@string/trocar"
-            android:textColor="@color/texto"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/opcao_atualizar"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:drawableTop="@drawable/ic_atualizar"
-            android:drawablePadding="4dp"
-            android:gravity="center_horizontal"
-            android:maxLines="2"
-            android:paddingTop="14dp"
-            android:text="@string/atualizar"
-            android:textColor="@color/texto"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/opcao_excluir"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:drawableTop="@drawable/ic_excluir"
-            android:drawablePadding="4dp"
-            android:gravity="center_horizontal"
-            android:maxLines="2"
-            android:paddingTop="14dp"
-            android:text="@string/excluir"
-            android:textColor="@color/texto"
-            android:textSize="12sp" />
+        <LinearLayout
+            android:id="@+id/painel_itens"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
     </LinearLayout>
 </FrameLayout>
