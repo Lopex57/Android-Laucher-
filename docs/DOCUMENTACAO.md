@@ -1,11 +1,11 @@
 # Documentação do Início
 
-Referente à versão 1.3.1.
+Referente à versão 1.4.
 
 ## Sumário
 
 1. [Objetivo e decisões](#objetivo-e-decisões)
-2. [As três telas](#as-três-telas)
+2. [As telas](#as-telas)
 3. [Como o Android reconhece o launcher](#como-o-android-reconhece-o-launcher)
 4. [Do celular à tela: o caminho dos dados](#do-celular-à-tela-o-caminho-dos-dados)
 5. [Arquivo por arquivo](#arquivo-por-arquivo)
@@ -15,15 +15,16 @@ Referente à versão 1.3.1.
 9. [Aplicativos recentes](#aplicativos-recentes)
 10. [Opções do aplicativo](#opções-do-aplicativo)
 11. [Fundo preto](#fundo-preto)
-12. [O que fica salvo](#o-que-fica-salvo)
-13. [Visual](#visual)
-14. [Desempenho](#desempenho)
-15. [Permissões e privacidade](#permissões-e-privacidade)
-16. [Geração do instalador](#geração-do-instalador)
-17. [Como fazer mudanças comuns](#como-fazer-mudanças-comuns)
-18. [Limitações conhecidas](#limitações-conhecidas)
-19. [O que foi testado](#o-que-foi-testado)
-20. [Histórico de versões](#histórico-de-versões)
+12. [Previsão do tempo](#previsão-do-tempo)
+13. [O que fica salvo](#o-que-fica-salvo)
+14. [Visual](#visual)
+15. [Desempenho](#desempenho)
+16. [Permissões e privacidade](#permissões-e-privacidade)
+17. [Geração do instalador](#geração-do-instalador)
+18. [Como fazer mudanças comuns](#como-fazer-mudanças-comuns)
+19. [Limitações conhecidas](#limitações-conhecidas)
+20. [O que foi testado](#o-que-foi-testado)
+21. [Histórico de versões](#histórico-de-versões)
 
 ## Objetivo e decisões
 
@@ -32,17 +33,17 @@ O objetivo é reduzir distração: poucos aplicativos à vista, sem cores disput
 | Decisão | Motivo |
 |---|---|
 | Kotlin com os componentes do próprio Android | Um launcher conversa o tempo todo com o sistema. Sem bibliotecas, o instalador fica pequeno e abre rápido |
-| Uma só `Activity` para as três telas | A troca é imediata, sem criar nem destruir telas |
+| Uma só `Activity` para todas as telas | A troca é imediata, sem criar nem destruir telas |
 | Um único movimento, entre o início e a lista | A tela responde ao dedo, com pouco trabalho para o celular. O resto troca de uma vez |
 | Fundo preto puro | Em telas OLED, pontos pretos ficam apagados |
 | No máximo cinco favoritos | O limite faz parte da proposta: o resto fica na lista de aplicativos |
-| Sem acesso à internet | Não há nada para sincronizar |
+| Internet só para a previsão do tempo | O launcher fala com um único serviço, o Open-Meteo, e só envia a cidade digitada. Não usa a localização do celular |
 
-## As três telas
+## As telas
 
 ### Início
 
-Mostra hora, data e até cinco favoritos. Arrastar para cima abre a lista de aplicativos. Segurar o relógio abre a ajuda dos [aplicativos recentes](#aplicativos-recentes).
+Mostra hora, data, a [previsão do tempo](#previsão-do-tempo) e até cinco favoritos. Arrastar para cima abre a lista de aplicativos. Segurar o relógio abre a ajuda dos [aplicativos recentes](#aplicativos-recentes).
 
 Três avisos podem aparecer embaixo dos favoritos:
 
@@ -61,6 +62,10 @@ Mostra todos os aplicativos em ordem alfabética. O teclado só abre ao tocar no
 ### Trocar ícone
 
 Abre pela barrinha de opções. Permite escolher um entre 24 desenhos ou voltar ao ícone automático. A escolha só vale depois de tocar em "Usar este ícone".
+
+### Escolher a cidade
+
+Abre ao tocar no tempo antes de haver uma cidade, ou no nome da cidade embaixo dos próximos dias. Tem o mesmo jeito da lista de aplicativos: seta de voltar, campo de busca e resultados com o nome e o estado. A busca acontece quando você para de digitar, a partir de duas letras. Tocar em uma cidade volta ao início, que já começa a buscar a previsão. No código, esta tela se chama `CIDADE`.
 
 ### Navegação
 
@@ -143,6 +148,18 @@ A tela inicial e tudo o que responde a toques.
 | `ehPadrao`, `pedirParaSerPadrao` | Situação de tela inicial padrão |
 
 `ListaDeApps` e `GradeDeDesenhos` são os adaptadores da lista e da grade. Os dois reaproveitam as linhas que saem da tela.
+
+### `Tempo.kt`
+
+Tudo o que a previsão decide, sem nada do Android, para poder ser testado no computador: o céu de cada código do tempo, a parte do dia, o desenho de cada céu, a leitura da resposta do Open-Meteo, o que aparece na tela e quando buscar de novo. Também lê os resultados da busca de cidades e monta os endereços.
+
+### `Json.kt`
+
+Lê as respostas do Open-Meteo. É um leitor pequeno, feito aqui para o aplicativo continuar sem bibliotecas.
+
+### `Clima.kt`
+
+Busca a previsão e as cidades fora da linha principal, guarda a última previsão que deu certo e avisa a tela quando algo muda. Descarta respostas que chegam tarde, como a de uma cidade que já foi trocada.
 
 ### `Catalogo.kt`
 
@@ -330,6 +347,55 @@ O launcher pinta o próprio fundo, mas o papel de parede costuma aparecer em out
 - O papel de parede anterior é substituído, e o launcher não guarda cópia dele.
 - Depois de aplicar, o número que o Android dá ao papel de parede fica anotado. Se ele mudar, o aviso volta. Do Android 8.1 em diante, um fundo preto escolhido por você também pode ser reconhecido, pelas cores.
 
+## Previsão do tempo
+
+### O que aparece
+
+À direita do relógio ficam o desenho do tempo, a temperatura de agora e, na linha da data, a máxima e a mínima de hoje. Tocar ali abre os próximos cinco dias no espaço vazio embaixo da data, com o nome da cidade e o crédito ao Open-Meteo. Tocar de novo, usar o voltar ou sair do início fecha.
+
+| Situação | O que a tela mostra |
+|---|---|
+| Nenhuma cidade escolhida | Desenho cinza e "Escolher cidade". Tocar abre a escolha |
+| Cidade escolhida, ainda sem previsão ou sem conexão | Desenho cinza e "--°" |
+| Previsão com mais de três horas | Máxima e mínima de hoje, e "--°" no lugar da temperatura de agora |
+| Previsão de dias que já passaram | O mesmo que sem previsão |
+
+Se a tela for baixa, aparecem menos dias, para não cobrir os favoritos.
+
+### Cores
+
+Só o desenho do tempo tem cor. Relógio, números e textos continuam em branco e cinza.
+
+| Tempo | Desenho |
+|---|---|
+| Sol | Amarelo claro de manhã (`#FFEC94`, até 11h), amarelo no meio do dia (`#FFD640`, até 16h) e mais escuro no fim da tarde (`#F0A800`, até o pôr do sol) |
+| Céu azul com nuvem | Sol na cor da hora atrás de uma nuvem azul (`#5FB6FF`) |
+| Nublado | Nuvem toda branca |
+| Garoa e chuva | Nuvem branca e pingos azuis (`#5FB6FF`) |
+| Raios | Nuvem branca e raio amarelo (`#FFD640`) |
+| Neblina e neve | Brancas |
+| Noite | Lua azulada (`#C9D4FF`), sozinha ou atrás de uma nuvem branca |
+
+A hora do nascer e do pôr do sol vem da própria previsão, e as contas usam o horário da cidade, não o do celular. Nos próximos dias o sol tem sempre a cor do meio do dia.
+
+Os desenhos estão em `res/drawable/tempo_*.xml` e foram gerados a partir da prévia aprovada.
+
+### Quando busca
+
+- Só com a tela inicial visível: ao aparecer e a cada minuto em que continua visível.
+- No máximo uma vez por hora. Depois de uma falha, espera dez minutos para tentar de novo.
+- Sem serviço em segundo plano. Com o celular parado, nada é buscado.
+- A última previsão que deu certo continua guardada quando uma busca falha.
+
+### O que é enviado
+
+| Pedido | Endereço | O que vai junto |
+|---|---|---|
+| Previsão | `api.open-meteo.com/v1/forecast` | Latitude e longitude da cidade escolhida, com quatro casas |
+| Busca de cidades | `geocoding-api.open-meteo.com/v1/search` | O texto digitado no campo |
+
+O Open-Meteo não pede chave nem cadastro e é gratuito para uso pessoal sem anúncios, até 10.000 pedidos por dia. Os dados usam a licença CC BY 4.0, que exige o crédito na tela. Segundo os [termos do serviço](https://open-meteo.com/en/terms), ele pode registrar o endereço de internet de quem pede.
+
 ## O que fica salvo
 
 Em `SharedPreferences`, no arquivo `inicio`:
@@ -341,6 +407,10 @@ Em `SharedPreferences`, no arquivo `inicio`:
 | `dispensou_fundo` | Se o aviso do fundo preto foi dispensado |
 | `fundo_aplicado` | Número do papel de parede preto aplicado |
 | `desenho:<chave>` | Código do desenho escolhido; ausente quando é o automático |
+| `cidade` | Nome, estado e país, latitude e longitude da cidade da previsão |
+| `previsao` | A última resposta do Open-Meteo que deu certo, como veio |
+| `previsao_em` | Quando essa resposta chegou |
+| `previsao_tentada` | Quando foi a última tentativa, mesmo sem sucesso |
 
 Um favorito desinstalado some do início, mas continua anotado. Ele é descartado na próxima vez que os favoritos forem alterados.
 
@@ -358,13 +428,16 @@ As cores ficam em `res/values/cores.xml`:
 | `borda` | branco a 30% | Contorno da barrinha |
 | `borda_ativa` | branco a 45% | Contorno do campo na tela de busca |
 
+As cores dos desenhos do tempo estão em [Previsão do tempo](#cores). São as únicas cores do launcher fora o preto, o branco e o cinza.
+
 - **Fonte:** Manrope, em um único arquivo com peso variável. O relógio usa peso 300, os textos 400 e os títulos 500.
 - **Desenhos:** vetores em uma área de 24 por 24, com linha de 1,6 e pontas arredondadas.
 - **Margem lateral:** 32 dp em todas as telas.
 
 ## Desempenho
 
-- Nenhum serviço em segundo plano nem consulta repetida.
+- Nenhum serviço em segundo plano.
+- A previsão é buscada no máximo uma vez por hora, só com a tela inicial visível. Cada resposta tem poucos quilobytes.
 - O relógio recebe o aviso de minuto do próprio Android, e só com a tela inicial visível.
 - A lista e os ícones ficam na memória depois da primeira carga.
 - Conversão, leitura de arquivos e consulta de aplicativos acontecem fora da linha principal.
@@ -375,14 +448,16 @@ Parte da experiência não depende deste código. A tela de aplicativos recentes
 
 ## Permissões e privacidade
 
-Desde a 1.3 há duas permissões. As duas são liberadas na instalação, sem pergunta, e nenhuma dá acesso a dados pessoais.
+Desde a 1.4 há três permissões. As três são liberadas na instalação, sem pergunta, e nenhuma dá acesso a dados pessoais.
 
 | Permissão | Para que serve |
 |---|---|
+| `INTERNET` | Buscar a previsão do tempo e as cidades no Open-Meteo |
 | `SET_WALLPAPER` | Botão "Usar fundo preto" |
 | `REQUEST_DELETE_PACKAGES` | Abrir a confirmação de exclusão. Não permite excluir sem você confirmar |
 
-- Sem a permissão de internet, o aplicativo não consegue enviar dados.
+- A internet só é usada para os dois pedidos descritos em [O que é enviado](#o-que-é-enviado). Nenhum outro dado sai do celular.
+- A localização do celular não é usada: a cidade é a que você digita.
 - A lista de aplicativos instalados é lida, usada na tela e não é gravada. Ficam no celular apenas os ícones convertidos, cujos nomes de arquivo identificam o aplicativo.
 - `allowBackup` está ligado: se a cópia de segurança do Android estiver ativa, os favoritos e ícones escolhidos podem ir junto. Para impedir, troque para `false` no `AndroidManifest.xml`.
 
@@ -416,7 +491,7 @@ Para publicar em uma loja, crie uma chave própria e guarde-a em lugar seguro.
 ./gradlew test
 ```
 
-Roda os testes de `app/src/test`, sem precisar de um celular. Eles usam JUnit, que não vai para o instalador.
+Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do arrasto, e `TempoTest`, da previsão. Eles usam JUnit, que não vai para o instalador.
 
 ### Nova versão
 
@@ -452,12 +527,15 @@ Roda os testes de `app/src/test`, sem precisar de um celular. Eles usam JUnit, q
 - Aplicativos do perfil de trabalho aparecem sem marca que os diferencie.
 - Em telas muito baixas, os cinco favoritos podem não caber.
 - Os textos existem só em português.
+- A previsão usa sempre graus Celsius.
+- A cidade é escolhida pelo nome; não há como usar a localização do celular.
+- Sem internet, a previsão para de ser atualizada e, depois de três horas, mostra só a máxima e a mínima.
 
 ## O que foi testado
 
 | Item | Situação |
 |---|---|
-| Compilação e assinatura das cinco versões | Feito |
+| Compilação e assinatura das seis versões | Feito |
 | Contas do arrasto | 26 testes automáticos, um deles com 3.000 sequências sorteadas |
 | Arrasto ligado às telas | Código do instalador testado em computador, com um Android simulado, em 21 situações |
 | Arrasto da 1.3.1 em celular | Ainda não confirmado |
@@ -469,11 +547,23 @@ Roda os testes de `app/src/test`, sem precisar de um celular. Eles usam JUnit, q
 | Arrasto da 1.3 | Usado em um celular real: funcionava, mas aos saltos. Refeito na 1.3.1 |
 | Barrinha, exclusão e fundo preto | Ainda não confirmados em celular |
 | Lista e troca de ícone | Ainda não confirmadas em celular |
+| Regras da previsão | 22 testes automáticos: leitura da resposta, cores por hora, horário da cidade, troca de dia, previsão antiga e busca de cidades |
+| Busca da previsão ligada ao aplicativo | Código do instalador testado em computador, com um Android e um Open-Meteo simulados, em 8 situações |
+| Resposta real do Open-Meteo | Não foi possível acessar o serviço a partir do computador de testes. Os testes seguem o formato da documentação dele |
+| Previsão na tela, em celular | Ainda não confirmada |
 | Geração pelo Android Studio | Ainda não testada |
 
 Os testes automáticos estão em `app/src/test`. Os demais testes de computador foram feitos à parte.
 
 ## Histórico de versões
+
+### 1.4
+
+- Previsão do tempo à direita do relógio: desenho, temperatura de agora, máxima e mínima
+- Próximos cinco dias ao tocar na previsão
+- Tela para escolher a cidade pelo nome
+- Cor só nos desenhos do tempo, que mudam com a hora do dia
+- Permissão de internet, usada só para o Open-Meteo
 
 ### 1.3.1
 

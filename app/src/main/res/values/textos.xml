@@ -27,4 +27,11 @@
     <string name="recentes_animacoes">As animações deste celular estão desligadas, e isso também pode atrapalhar os recentes. Tente ligá-las nas configurações.</string>
     <string name="recentes_abrir">Abrir página</string>
     <string name="fechar">Fechar</string>
+    <string name="buscar_cidade">Buscar cidade</string>
+    <string name="nenhuma_cidade">Nenhuma cidade com esse nome</string>
+    <string name="sem_internet">Sem conexão. Tente de novo em instantes.</string>
+    <string name="cidade_aviso">A localização do celular não é usada. A cidade que você digitar é enviada ao Open-Meteo.</string>
+    <string name="escolher_cidade">Escolher cidade</string>
+    <string name="tempo_credito">Dados: Open-Meteo</string>
+    <string name="tempo_indisponivel">Previsão indisponível agora</string>
 </resources>

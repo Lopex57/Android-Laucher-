@@ -12,6 +12,8 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
@@ -33,15 +35,16 @@ import android.widget.Toast
 import java.util.Date
 import java.util.Locale
 
-/** A tela inicial. As três telas ficam aqui; a [Transicao] move as duas primeiras. */
+/** A tela inicial. As quatro telas ficam aqui; a [Transicao] move as duas primeiras. */
 class MainActivity : Activity() {
-    private enum class Tela { INICIO, BUSCA, TROCAR }
+    private enum class Tela { INICIO, BUSCA, TROCAR, CIDADE }
 
     private lateinit var preferencias: Preferencias
     private lateinit var catalogo: Catalogo
     private lateinit var fundoPreto: FundoPreto
     private lateinit var transicao: Transicao
     private lateinit var recentes: Recentes
+    private lateinit var clima: Clima
     private lateinit var letraFina: Typeface
     private lateinit var letra: Typeface
     private lateinit var letraMedia: Typeface
@@ -53,8 +56,21 @@ class MainActivity : Activity() {
     private lateinit var previa: ImageView
     private lateinit var lista: ListView
     private lateinit var opcoes: View
+    private lateinit var tempoIcone: ImageView
+    private lateinit var tempoAgora: TextView
+    private lateinit var tempoMaxima: TextView
+    private lateinit var tempoMinima: TextView
+    private lateinit var tempoToque: View
+    private lateinit var tempoDias: View
+    private lateinit var tempoLinhas: LinearLayout
+    private lateinit var campoCidade: EditText
+    private lateinit var vazioCidade: TextView
 
-    private var trocandoIcone = false
+    /** A tela que aparece por cima das outras, de uma vez: trocar ícone ou escolher a cidade. */
+    private var sobreposta: Tela? = null
+    private var linhasQueCabem = 5
+    private var cidades: List<Cidade> = emptyList()
+    private val atraso = Handler(Looper.getMainLooper())
     private var todos: List<App> = emptyList()
     private var filtrados: List<App> = emptyList()
     private var appEmTroca: App? = null
@@ -63,6 +79,7 @@ class MainActivity : Activity() {
 
     private val listaDeApps = ListaDeApps()
     private val gradeDeDesenhos = GradeDeDesenhos()
+    private val listaDeCidades = ListaDeCidades()
 
     /** O Android avisa a cada minuto, e só enquanto a tela inicial está visível. */
     private val relogio = object : BroadcastReceiver() {
@@ -76,6 +93,7 @@ class MainActivity : Activity() {
         preferencias = Preferencias(this)
         fundoPreto = FundoPreto(this)
         recentes = Recentes(this) { abrirNoSistema(it, R.string.nao_abriu) }
+        clima = Clima(preferencias) { mostrarTempo() }
         letraFina = carregarLetra(300)
         letra = carregarLetra(400)
         letraMedia = carregarLetra(500)
@@ -84,6 +102,8 @@ class MainActivity : Activity() {
         aplicarLetra(findViewById<View>(R.id.raiz))
         ajustarBordas()
         prepararInicio()
+        prepararTempo()
+        prepararCidade()
         prepararBusca()
         prepararTransicao()
         prepararTroca()
@@ -110,12 +130,14 @@ class MainActivity : Activity() {
     override fun onStop() {
         unregisterReceiver(relogio)
         fecharOpcoes()
+        fecharDias()
         mostrar(Tela.INICIO, comMovimento = false)
         super.onStop()
     }
 
     override fun onDestroy() {
         catalogo.encerrar()
+        clima.encerrar()
         super.onDestroy()
     }
 
@@ -123,6 +145,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         fecharOpcoes()
+        if (tela == Tela.INICIO) fecharDias()
         mostrar(Tela.INICIO)
     }
 
@@ -132,9 +155,9 @@ class MainActivity : Activity() {
         if (fecharOpcoes()) return
         when (tela) {
             Tela.TROCAR -> voltarDaTroca()
-            Tela.BUSCA -> mostrar(Tela.INICIO)
+            Tela.BUSCA, Tela.CIDADE -> mostrar(Tela.INICIO)
             // No início não há para onde voltar.
-            Tela.INICIO -> if (!ehPadrao()) super.onBackPressed()
+            Tela.INICIO -> if (!fecharDias() && !ehPadrao()) super.onBackPressed()
         }
     }
 
@@ -187,6 +210,207 @@ class MainActivity : Activity() {
         val formatoDaData = DateFormat.getBestDateTimePattern(idioma, "EEEEdMMMM")
         data.text = DateFormat.format(formatoDaData, agora).toString()
             .replaceFirstChar { it.titlecase(idioma) }
+        // A cada minuto: a cor do sol acompanha a hora, e a previsão é buscada de hora em hora.
+        mostrarTempo()
+        clima.talvezBuscar()
+    }
+
+    // ---------- Previsão do tempo ----------
+
+    private fun prepararTempo() {
+        tempoIcone = findViewById<ImageView>(R.id.tempo_icone)
+        tempoAgora = findViewById<TextView>(R.id.tempo_agora)
+        tempoMaxima = findViewById<TextView>(R.id.tempo_maxima)
+        tempoMinima = findViewById<TextView>(R.id.tempo_minima)
+        tempoToque = findViewById<View>(R.id.tempo_toque)
+        tempoDias = findViewById<View>(R.id.tempo_dias)
+        tempoLinhas = findViewById<LinearLayout>(R.id.tempo_linhas)
+        tempoAgora.typeface = letraFina
+        tempoToque.setOnClickListener {
+            if (clima.cidade == null) mostrar(Tela.CIDADE)
+            else if (!fecharDias()) abrirDias()
+        }
+        findViewById<View>(R.id.tempo_cidade).setOnClickListener { mostrar(Tela.CIDADE) }
+        findViewById<View>(R.id.tempo_credito).setOnClickListener {
+            abrirNoSistema(Intent(Intent.ACTION_VIEW, Uri.parse("https://open-meteo.com")), R.string.nao_abriu)
+        }
+    }
+
+    /** O desenho, a temperatura de agora e a máxima e a mínima de hoje, ao lado do relógio. */
+    private fun mostrarTempo() {
+        val cidade = clima.cidade
+        val quadro = if (cidade != null) clima.quadro() else null
+        val branco = getColor(R.color.texto)
+        val suave = getColor(R.color.texto_suave)
+        val abertos = tempoDias.visibility == View.VISIBLE
+        val acao = if (abertos) "Toque para fechar os próximos dias." else "Toque para ver os próximos dias."
+        when {
+            cidade == null -> {
+                tempoIcone.setImageResource(R.drawable.tempo_vazio)
+                tempoAgora.text = ""
+                tempoMaxima.text = getString(R.string.escolher_cidade)
+                tempoMaxima.setTextColor(suave)
+                tempoMinima.text = ""
+                tempoToque.contentDescription = "Previsão do tempo. Toque para escolher a cidade."
+            }
+            quadro == null -> {
+                tempoIcone.setImageResource(R.drawable.tempo_vazio)
+                tempoAgora.text = "--°"
+                tempoAgora.setTextColor(suave)
+                tempoMaxima.text = ""
+                tempoMinima.text = ""
+                tempoToque.contentDescription = "Previsão do tempo em ${cidade.nome}, indisponível agora. $acao"
+            }
+            else -> {
+                tempoIcone.setImageResource(recurso(quadro.figura))
+                tempoAgora.text = quadro.agora?.let { "$it°" } ?: "--°"
+                tempoAgora.setTextColor(if (quadro.agora != null) branco else suave)
+                tempoMaxima.text = "${quadro.maxima}°"
+                tempoMaxima.setTextColor(branco)
+                tempoMinima.text = "${quadro.minima}°"
+                val agora = quadro.agora?.let { ", $it graus agora" } ?: ""
+                tempoToque.contentDescription = "Previsão do tempo em ${cidade.nome}: " +
+                    "${quadro.ceu.dito(quadro.luz)}$agora, máxima de ${quadro.maxima} e mínima de ${quadro.minima}. $acao"
+            }
+        }
+        if (abertos) preencherDias(quadro)
+    }
+
+    /** Os próximos dias abrem no espaço vazio abaixo da data, sem empurrar os favoritos. */
+    private fun abrirDias() {
+        val espaco = findViewById<View>(R.id.espaco)
+        val rodape = dp(20 + 8 + 48)
+        linhasQueCabem = if (espaco.height == 0 && findViewById<View>(R.id.inicio).height == 0) 5
+        else ((espaco.height - rodape) / dp(44)).coerceIn(0, 5)
+        tempoDias.visibility = View.VISIBLE
+        mostrarTempo()
+    }
+
+    /** Devolve verdadeiro se os próximos dias estavam abertos. */
+    private fun fecharDias(): Boolean {
+        if (tempoDias.visibility != View.VISIBLE) return false
+        tempoDias.visibility = View.GONE
+        mostrarTempo()
+        return true
+    }
+
+    private fun preencherDias(quadro: Quadro?) {
+        tempoLinhas.removeAllViews()
+        val proximos = quadro?.proximos.orEmpty().take(linhasQueCabem)
+        for (dia in proximos) {
+            val linha = layoutInflater.inflate(R.layout.item_dia, tempoLinhas, false)
+            aplicarLetra(linha)
+            linha.findViewById<TextView>(R.id.dia_nome).text = dia.nome
+            linha.findViewById<ImageView>(R.id.dia_icone).setImageResource(recurso(dia.figura))
+            linha.findViewById<TextView>(R.id.dia_maxima).text = "${dia.maxima}°"
+            linha.findViewById<TextView>(R.id.dia_minima).text = "${dia.minima}°"
+            linha.contentDescription = "${dia.nome}: ${dia.ceu.nome}, máxima de ${dia.maxima} e mínima de ${dia.minima}"
+            tempoLinhas.addView(linha)
+        }
+        findViewById<View>(R.id.tempo_indisponivel).visibility =
+            if (proximos.isEmpty() && linhasQueCabem > 0) View.VISIBLE else View.GONE
+        val nome = clima.cidade?.nome.orEmpty()
+        findViewById<TextView>(R.id.tempo_cidade_nome).text = nome
+        findViewById<View>(R.id.tempo_cidade).contentDescription = "Trocar a cidade, agora $nome"
+    }
+
+    private fun recurso(figura: Figura): Int = when (figura) {
+        Figura.SOL_MANHA -> R.drawable.tempo_sol_manha
+        Figura.SOL_DIA -> R.drawable.tempo_sol_dia
+        Figura.SOL_TARDE -> R.drawable.tempo_sol_tarde
+        Figura.SOLNUVEM_MANHA -> R.drawable.tempo_solnuvem_manha
+        Figura.SOLNUVEM_DIA -> R.drawable.tempo_solnuvem_dia
+        Figura.SOLNUVEM_TARDE -> R.drawable.tempo_solnuvem_tarde
+        Figura.NUBLADO -> R.drawable.tempo_nublado
+        Figura.NEBLINA -> R.drawable.tempo_neblina
+        Figura.GAROA -> R.drawable.tempo_garoa
+        Figura.CHUVA -> R.drawable.tempo_chuva
+        Figura.RAIO -> R.drawable.tempo_raio
+        Figura.NEVE -> R.drawable.tempo_neve
+        Figura.LUA -> R.drawable.tempo_lua
+        Figura.LUANUVEM -> R.drawable.tempo_luanuvem
+    }
+
+    private fun dp(valor: Int): Int = (valor * resources.displayMetrics.density).toInt()
+
+    // ---------- Escolher a cidade ----------
+
+    private fun prepararCidade() {
+        campoCidade = findViewById<EditText>(R.id.cidade_campo)
+        vazioCidade = findViewById<TextView>(R.id.cidade_vazio)
+        findViewById<View>(R.id.cidade_voltar).setOnClickListener { mostrar(Tela.INICIO) }
+        campoCidade.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) = agendarBuscaDeCidades()
+        })
+        // A tecla de buscar do teclado busca na hora, sem esperar.
+        campoCidade.setOnEditorActionListener { _, _, _ ->
+            atraso.removeCallbacks(buscarCidades)
+            if (campoCidade.text.trim().length >= 2) buscarCidades.run()
+            true
+        }
+        val lista = findViewById<ListView>(R.id.cidade_lista)
+        lista.adapter = listaDeCidades
+        lista.setOnItemClickListener { _, _, posicao, _ ->
+            clima.escolher(cidades[posicao])
+            mostrar(Tela.INICIO)
+        }
+    }
+
+    /** Busca quando a pessoa para de digitar, para não fazer um pedido por letra. */
+    private fun agendarBuscaDeCidades() {
+        atraso.removeCallbacks(buscarCidades)
+        if (campoCidade.text.trim().length < 2) {
+            clima.esquecerBuscaDeCidades()
+            mostrarCidades(emptyList(), aviso = null)
+            return
+        }
+        atraso.postDelayed(buscarCidades, 400)
+    }
+
+    private val buscarCidades = Runnable {
+        clima.buscarCidades(campoCidade.text.toString()) { encontradas ->
+            if (sobreposta != Tela.CIDADE) return@buscarCidades
+            mostrarCidades(
+                encontradas.orEmpty(),
+                aviso = if (encontradas == null) R.string.sem_internet else R.string.nenhuma_cidade
+            )
+        }
+    }
+
+    private fun mostrarCidades(lista: List<Cidade>, aviso: Int?) {
+        cidades = lista
+        listaDeCidades.notifyDataSetChanged()
+        if (aviso != null) vazioCidade.setText(aviso)
+        vazioCidade.visibility = if (lista.isEmpty() && aviso != null) View.VISIBLE else View.GONE
+    }
+
+    private fun entrarNaCidade() {
+        campoCidade.setText("")
+        mostrarCidades(emptyList(), aviso = null)
+        campoCidade.requestFocus()
+        campoCidade.post {
+            getSystemService(InputMethodManager::class.java).showSoftInput(campoCidade, 0)
+        }
+    }
+
+    private fun sairDaCidade() {
+        atraso.removeCallbacks(buscarCidades)
+        clima.esquecerBuscaDeCidades()
+    }
+
+    private inner class ListaDeCidades : BaseAdapter() {
+        override fun getCount(): Int = cidades.size
+        override fun getItem(posicao: Int): Any = cidades[posicao]
+        override fun getItemId(posicao: Int): Long = posicao.toLong()
+        override fun getView(posicao: Int, reaproveitada: View?, pai: ViewGroup?): View {
+            val linha = reaproveitada
+                ?: layoutInflater.inflate(R.layout.item_cidade, pai, false).also { aplicarLetra(it) }
+            linha.findViewById<TextView>(R.id.cidade_nome).text = cidades[posicao].nome
+            linha.findViewById<TextView>(R.id.cidade_regiao).text = cidades[posicao].regiao
+            return linha
+        }
     }
 
     private fun receberApps(apps: List<App>) {
@@ -276,7 +500,7 @@ class MainActivity : Activity() {
      * baixo a partir do topo volta. Os outros toques seguem o caminho normal.
      */
     override fun dispatchTouchEvent(toque: MotionEvent): Boolean {
-        val livre = !trocandoIcone && opcoes.visibility != View.VISIBLE
+        val livre = sobreposta == null && opcoes.visibility != View.VISIBLE
         return transicao.tratar(toque, livre) || super.dispatchTouchEvent(toque)
     }
 
@@ -304,9 +528,9 @@ class MainActivity : Activity() {
     }
 
     private fun esconderTeclado() {
-        if (!campo.hasFocus()) return
+        val foco = currentFocus as? EditText ?: return
         val teclado = getSystemService(InputMethodManager::class.java)
-        teclado.hideSoftInputFromWindow(campo.windowToken, 0)
+        teclado.hideSoftInputFromWindow(foco.windowToken, 0)
     }
 
     // ---------- Opções do aplicativo ----------
@@ -448,23 +672,26 @@ class MainActivity : Activity() {
     // ---------- Partes comuns ----------
 
     private val tela: Tela
-        get() = when {
-            trocandoIcone -> Tela.TROCAR
-            transicao.aberta -> Tela.BUSCA
-            else -> Tela.INICIO
-        }
+        get() = sobreposta ?: if (transicao.aberta) Tela.BUSCA else Tela.INICIO
 
     private fun mostrar(nova: Tela, comMovimento: Boolean = true) {
-        // A tela de trocar ícone aparece e some de uma vez.
-        val deUmaVez = trocandoIcone || !comMovimento
-        trocandoIcone = nova == Tela.TROCAR
-        findViewById<View>(R.id.trocar).visibility = if (trocandoIcone) View.VISIBLE else View.GONE
-        if (trocandoIcone) {
+        // Trocar ícone e escolher a cidade aparecem e somem de uma vez.
+        val antes = sobreposta
+        val deUmaVez = antes != null || !comMovimento
+        if (antes == Tela.CIDADE && nova != Tela.CIDADE) {
+            esconderTeclado()
+            sairDaCidade()
+        }
+        sobreposta = nova.takeIf { it == Tela.TROCAR || it == Tela.CIDADE }
+        findViewById<View>(R.id.trocar).visibility = if (sobreposta == Tela.TROCAR) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.cidade).visibility = if (sobreposta == Tela.CIDADE) View.VISIBLE else View.GONE
+        if (sobreposta != null) {
             esconderTeclado()
             transicao.esconder()
         } else {
             transicao.irPara(aberta = nova == Tela.BUSCA, comMovimento = !deUmaVez)
         }
+        if (sobreposta == Tela.CIDADE && antes != Tela.CIDADE) entrarNaCidade()
     }
 
     /** Volta para a tela de onde a troca de ícone foi aberta. */

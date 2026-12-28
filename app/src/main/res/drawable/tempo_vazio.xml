@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado com as cores da prévia aprovada. Cor só no desenho do tempo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M2.5 8.4L1.1 8.4M4.17 4.37L3.18 3.38M8.2 2.7L8.2 1.3M12.23 4.37L13.22 3.38"
+        android:strokeColor="#ADADAD" android:strokeWidth="1.6"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M6.91 11.76A3.6 3.6 0 1 1 11.64 7.35"
+        android:strokeColor="#ADADAD" android:strokeWidth="1.6"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M9.7 19.6A2.9 2.9 0 0 1 8.9 13.91A4.6 4.6 0 0 1 17.97 13.01A3.3 3.3 0 0 1 17.7 19.6z"
+        android:strokeColor="#ADADAD" android:strokeWidth="1.6"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>
