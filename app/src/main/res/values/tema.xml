@@ -7,4 +7,9 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowAnimationStyle">@null</item>
     </style>
+
+    <style name="Dialogo" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorBackgroundFloating">@color/barra</item>
+        <item name="android:colorAccent">@color/texto</item>
+    </style>
 </resources>

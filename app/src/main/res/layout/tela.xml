@@ -3,9 +3,11 @@
     android:id="@+id/raiz"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/fundo">
+    android:background="@color/fundo"
+    android:clipToPadding="false">
 
     <include layout="@layout/tela_inicio" />
     <include layout="@layout/tela_busca" />
     <include layout="@layout/tela_trocar" />
+    <include layout="@layout/opcoes" />
 </FrameLayout>

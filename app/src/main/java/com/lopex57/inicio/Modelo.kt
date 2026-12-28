@@ -15,7 +15,9 @@ class App(
     /** Ícone convertido para uma cor só. */
     val imagem: Bitmap?,
     /** Desenho padrão para telefone, câmera, agenda etc.; nulo para os outros. */
-    val desenhoAutomatico: Desenho?
+    val desenhoAutomatico: Desenho?,
+    /** Falso para os aplicativos que vieram de fábrica. */
+    val podeExcluir: Boolean
 ) {
     val nomeDeBusca: String = simplificar(nome)
 }

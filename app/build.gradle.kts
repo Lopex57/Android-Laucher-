@@ -11,8 +11,8 @@ android {
         applicationId = "com.lopex57.inicio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 5
+        versionName = "1.3.1"
     }
 
     // A chave de testes não fica no repositório. Com ela em app/debug.keystore, o
@@ -34,4 +34,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+}
+
+// Só para os testes. O instalador continua sem nenhuma biblioteca além da do Kotlin.
+dependencies {
+    testImplementation("junit:junit:4.13.2")
 }

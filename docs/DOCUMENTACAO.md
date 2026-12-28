@@ -1,6 +1,6 @@
 # Documentação do Início
 
-Referente à versão 1.2.
+Referente à versão 1.3.1.
 
 ## Sumário
 
@@ -11,15 +11,19 @@ Referente à versão 1.2.
 5. [Arquivo por arquivo](#arquivo-por-arquivo)
 6. [Padronização dos ícones](#padronização-dos-ícones)
 7. [Busca](#busca)
-8. [O que fica salvo](#o-que-fica-salvo)
-9. [Visual](#visual)
-10. [Desempenho](#desempenho)
-11. [Privacidade](#privacidade)
-12. [Geração do instalador](#geração-do-instalador)
-13. [Como fazer mudanças comuns](#como-fazer-mudanças-comuns)
-14. [Limitações conhecidas](#limitações-conhecidas)
-15. [O que foi testado](#o-que-foi-testado)
-16. [Histórico de versões](#histórico-de-versões)
+8. [Gesto de arrastar](#gesto-de-arrastar)
+9. [Aplicativos recentes](#aplicativos-recentes)
+10. [Opções do aplicativo](#opções-do-aplicativo)
+11. [Fundo preto](#fundo-preto)
+12. [O que fica salvo](#o-que-fica-salvo)
+13. [Visual](#visual)
+14. [Desempenho](#desempenho)
+15. [Permissões e privacidade](#permissões-e-privacidade)
+16. [Geração do instalador](#geração-do-instalador)
+17. [Como fazer mudanças comuns](#como-fazer-mudanças-comuns)
+18. [Limitações conhecidas](#limitações-conhecidas)
+19. [O que foi testado](#o-que-foi-testado)
+20. [Histórico de versões](#histórico-de-versões)
 
 ## Objetivo e decisões
 
@@ -29,39 +33,44 @@ O objetivo é reduzir distração: poucos aplicativos à vista, sem cores disput
 |---|---|
 | Kotlin com os componentes do próprio Android | Um launcher conversa o tempo todo com o sistema. Sem bibliotecas, o instalador fica pequeno e abre rápido |
 | Uma só `Activity` para as três telas | A troca é imediata, sem criar nem destruir telas |
-| Sem animações | Menos trabalho para o celular e menos estímulo visual |
+| Um único movimento, entre o início e a lista | A tela responde ao dedo, com pouco trabalho para o celular. O resto troca de uma vez |
 | Fundo preto puro | Em telas OLED, pontos pretos ficam apagados |
-| No máximo cinco favoritos | O limite faz parte da proposta: o resto passa pela busca |
+| No máximo cinco favoritos | O limite faz parte da proposta: o resto fica na lista de aplicativos |
 | Sem acesso à internet | Não há nada para sincronizar |
 
 ## As três telas
 
 ### Início
 
-Mostra hora, data, até cinco favoritos e o campo que leva à busca. Enquanto o aplicativo não for a tela inicial padrão, aparece também "Usar como tela inicial".
+Mostra hora, data e até cinco favoritos. Arrastar para cima abre a lista de aplicativos. Segurar o relógio abre a ajuda dos [aplicativos recentes](#aplicativos-recentes).
+
+Três avisos podem aparecer embaixo dos favoritos:
+
+| Aviso | Quando aparece |
+|---|---|
+| Usar como tela inicial | Enquanto o launcher não for o padrão |
+| Usar fundo preto | Depois de virar padrão, se o papel de parede não for preto. O × dispensa de vez |
+| Arraste para cima para ver os aplicativos | Até o gesto ser usado pela primeira vez. Com o leitor de tela ligado, fica sempre, e pode ser tocado |
 
 Na primeira abertura, os favoritos são escolhidos automaticamente: telefone, mensagens, agenda, câmera e música. Os que não forem encontrados ficam de fora.
 
-### Busca
+### Lista de aplicativos
 
-Lista todos os aplicativos em ordem alfabética e abre o teclado. A lista é filtrada a cada letra. Confirmar no teclado abre o primeiro resultado.
+Mostra todos os aplicativos em ordem alfabética. O teclado só abre ao tocar no campo de busca, para a lista aparecer inteira. A lista é filtrada a cada letra, e confirmar no teclado abre o primeiro resultado. No código, esta tela se chama `BUSCA`.
 
 ### Trocar ícone
 
-Abre ao segurar um aplicativo, no início ou na busca. Permite:
-
-- escolher um entre 24 desenhos;
-- voltar ao ícone automático;
-- pôr ou tirar o aplicativo do início.
-
-A escolha do desenho só vale depois de tocar em "Usar este ícone". Pôr ou tirar do início vale na hora.
+Abre pela barrinha de opções. Permite escolher um entre 24 desenhos ou voltar ao ícone automático. A escolha só vale depois de tocar em "Usar este ícone".
 
 ### Navegação
 
 | Situação | Resultado |
 |---|---|
+| Arrastar para cima no início | Abre a lista |
+| Puxar a lista para baixo | Rola até o topo e, continuando, vai para o início |
+| Voltar com a barrinha aberta | Só fecha a barrinha |
 | Voltar na troca de ícone | Volta para a tela de onde ela foi aberta |
-| Voltar na busca | Vai para o início |
+| Voltar na lista | Vai para o início |
 | Voltar no início | Nada acontece, se for a tela inicial padrão |
 | Botão ou gesto de início | Vai para o início |
 | Sair para outro aplicativo | A tela volta para o início e a busca é limpa |
@@ -79,7 +88,6 @@ Outras configurações importantes:
 |---|---|
 | `launchMode="singleTask"` | Garante uma única cópia da tela inicial |
 | `taskAffinity=""` | Mantém o launcher separado dos outros aplicativos |
-| `excludeFromRecents="true"` | Não aparece entre os aplicativos recentes |
 | `stateNotNeeded="true"` | Pode ser recriado sem estado salvo |
 | `windowSoftInputMode="adjustResize"` | A lista encolhe quando o teclado abre |
 | `<queries>` | A partir do Android 11, sem isso o sistema esconderia os outros aplicativos |
@@ -121,10 +129,15 @@ A tela inicial e tudo o que responde a toques.
 | `onCreate` | Carrega a fonte, monta as telas e inicia o catálogo |
 | `onStart` / `onStop` | Liga e desliga o aviso de minuto do relógio; ao sair, volta ao início |
 | `onNewIntent` | Trata o botão de início com o launcher já aberto |
-| `mostrar` | Troca de tela e controla o teclado |
+| `mostrar` | Troca de tela |
 | `receberApps` | Recebe a lista e define os favoritos na primeira vez |
 | `filtrar` | Aplica a busca |
-| `trocarIcone`, `escolherDesenho`, `alternarFavorito` | Tela de troca |
+| `dispatchTouchEvent` | Vê os toques antes das telas e os oferece à `Transicao` |
+| `aoPararTransicao` | Limpa a busca e atualiza os avisos, depois que o movimento termina |
+| `abrirOpcoes`, `fecharOpcoes` | Barrinha de opções |
+| `alternarFavorito`, `atualizar`, `excluir` | Ações da barrinha |
+| `trocarIcone`, `escolherDesenho` | Tela de troca |
+| `atualizarAvisos` | Decide quais avisos aparecem no início |
 | `desenharIcone` | Decide qual imagem mostrar para um aplicativo |
 | `ajustarBordas` | Reserva espaço para as barras do sistema e o teclado |
 | `ehPadrao`, `pedirParaSerPadrao` | Situação de tela inicial padrão |
@@ -144,6 +157,22 @@ Converte os ícones e guarda o resultado. Explicado em [Padronização dos ícon
 ### `Traco.kt`
 
 Contém `tracoBranco`, a função que separa o símbolo do fundo. Trabalha só com listas de números, sem depender do Android, e por isso pode ser testada em qualquer computador.
+
+### `Gaveta.kt`
+
+Decide para onde a tela vai a cada movimento do dedo e como ela termina ao soltar. Só faz contas, sem depender do Android, e por isso tem testes automáticos. Explicado em [Gesto de arrastar](#gesto-de-arrastar).
+
+### `Transicao.kt`
+
+Leva as contas da `Gaveta` para a tela: recebe os toques, acompanha os quadros e muda a posição e a transparência do início e da lista.
+
+### `Recentes.kt`
+
+Mostra a orientação para destravar os recentes e abre a página do launcher de fábrica. Explicado em [Aplicativos recentes](#aplicativos-recentes).
+
+### `FundoPreto.kt`
+
+Aplica o papel de parede preto e verifica se ele já é preto. Explicado em [Fundo preto](#fundo-preto).
 
 ### `Desenho.kt`
 
@@ -217,6 +246,90 @@ O texto digitado e os nomes passam por `simplificar`, então "camera", "Câmera"
 
 Dentro de cada grupo, vale a ordem alfabética.
 
+## Gesto de arrastar
+
+### Enquanto o dedo arrasta
+
+1. Até passar da folga padrão do Android para toques, nada muda.
+2. Se o dedo andar mais na vertical do que para o lado, e no sentido certo, o item tocado recebe um cancelamento, para não abrir nem mostrar opções.
+3. Daí em diante a tela anda junto com o dedo, na mesma medida. São 300 dp de uma tela à outra.
+4. A tela que sai some até perto de 40% do caminho, e só então a outra aparece. Assim os nomes das duas não se embolam.
+5. Se a lista estava rolada, ela rola até o topo e a tela continua com o mesmo dedo. Subindo de novo, a lista volta a rolar.
+
+### Ao soltar
+
+| Situação | Resultado |
+|---|---|
+| Dedo a 400 dp por segundo ou mais | Vale o sentido do dedo |
+| Dedo mais devagar | Completa se a tela andou mais de um terço do caminho. Se não, volta |
+| Menos de 200 ms depois de a lista chegar ao topo | Volta para a lista, porque a intenção pode ser só ir ao topo |
+| O Android tomou o gesto para ele | Volta para onde estava |
+
+O fim do movimento é uma mola que não balança. Ela parte da velocidade do dedo, então não há tranco ao soltar. A posição sai de uma fórmula do tempo, igual em telas de 60 ou de 144 quadros por segundo. Um novo toque segura a tela no meio do caminho.
+
+Com as animações do celular desligadas, a tela ainda acompanha o dedo, mas termina de uma vez.
+
+### Por que é leve
+
+Durante o movimento só mudam a posição e a transparência, que a placa de vídeo aplica sem montar as telas de novo. A tela escondida fica `INVISIBLE`, já montada, e o que dá trabalho, como limpar a busca, fica para depois que o movimento termina.
+
+### De onde vieram os números
+
+A distância de 300 dp, a velocidade de 400 dp por segundo, a espera de 200 ms e os pontos em que uma tela some e a outra aparece são do código aberto do launcher do Android. O terço do caminho e a rapidez da mola foram escolhas deste projeto.
+
+## Aplicativos recentes
+
+Quem mostra os recentes é sempre o launcher que veio no celular, mesmo com outro em uso. Um launcher comum não pode trocar nem redesenhar essa tela. O que este pode fazer é não atrapalhar, e orientar quando ela trava.
+
+### O que foi corrigido na 1.3.1
+
+Até a 1.3, o manifesto tinha `excludeFromRecents="true"`. Com essa marca na tela de cima, [desde 2023](https://github.com/LawnchairLauncher/lawnchair/commit/94a0a58b3767dc94659ad6dee8d04e5c574d17cc) o Android procura outro aplicativo visível por baixo e trata aquele como o atual. Se a lista interna dele estiver desatualizada, ele escolhe um aplicativo que nem está mais na tela.
+
+O Google registrou e contornou esse engano em [novembro de 2024](https://github.com/LawnchairLauncher/lawnchair/commit/9eb6ed8879705dd35b72290591566081cfd51442) e em [março de 2025](https://github.com/LawnchairLauncher/lawnchair/commit/07cd067dafa30c274fdc499194202662808057b4), quando anotou que ele aparece mais justamente com a tela de cima excluída dos recentes. Não há como saber daqui se o launcher de fábrica de cada celular já tem esses consertos.
+
+A marca foi retirada. Ela não fazia falta: o Android já deixa a tela inicial padrão fora dos recentes.
+
+### A faixa de gestos
+
+O Android reserva uma faixa na borda de baixo da tela para os gestos de início e de recentes. Os toques que começam nela não movem mais a tela do launcher, para os dois não reagirem ao mesmo gesto. O tamanho vem do próprio sistema, em `mandatorySystemGestures`.
+
+### Quando o launcher de fábrica trava
+
+Às vezes os recentes param de abrir com qualquer launcher de terceiros. O Google [descreveu um desses casos](https://github.com/LawnchairLauncher/lawnchair/commit/ad3c422f6cf41388ce1221f961d519e3010ba0a8): os pedidos para abrir os recentes ficavam presos em uma fila. Um aplicativo comum não consegue destravá-la.
+
+Segurar o relógio abre uma orientação com um botão para a página do launcher de fábrica, onde fica **Forçar parada**. Reiniciar o celular também costuma resolver.
+
+### O que foi descartado
+
+| Ideia | Motivo |
+|---|---|
+| Abrir a tela de recentes direto | No código do Android, ela é fechada para outros aplicativos |
+| Usar a permissão de acessibilidade | O Google Play Protect pode bloquear, no Brasil, a instalação de aplicativos de fora da loja que pedem essa permissão. Além disso, ela depende do mesmo launcher de fábrica, então não ajuda quando ele trava |
+
+## Opções do aplicativo
+
+Segurar um aplicativo, no início ou na lista, mostra uma barrinha acima dele, ou abaixo se faltar espaço. Tocar fora ou voltar fecha.
+
+| Opção | O que faz |
+|---|---|
+| Pôr no início / Tirar do início | Muda os favoritos na hora |
+| Trocar ícone | Abre a tela de troca |
+| Atualizar | Abre a página do aplicativo na loja |
+| Excluir | Abre a confirmação do próprio Android |
+
+**Atualizar** não instala nada sozinho: só a loja pode atualizar um aplicativo. A página abre mesmo que não haja versão nova. Aplicativos que não vieram da loja podem não ser encontrados.
+
+**Excluir** não aparece nos aplicativos de fábrica, porque o Android não permite removê-los.
+
+## Fundo preto
+
+O launcher pinta o próprio fundo, mas o papel de parede costuma aparecer em outras partes do sistema, como atrás dos aplicativos recentes. O botão "Usar fundo preto" resolve isso com `WallpaperManager`, a função oficial do Android.
+
+- A imagem tem 108 por 240 pontos e é criada na hora.
+- Só o fundo da tela inicial é pedido. O da tela de bloqueio não é alterado pelo código.
+- O papel de parede anterior é substituído, e o launcher não guarda cópia dele.
+- Depois de aplicar, o número que o Android dá ao papel de parede fica anotado. Se ele mudar, o aviso volta. Do Android 8.1 em diante, um fundo preto escolhido por você também pode ser reconhecido, pelas cores.
+
 ## O que fica salvo
 
 Em `SharedPreferences`, no arquivo `inicio`:
@@ -224,6 +337,9 @@ Em `SharedPreferences`, no arquivo `inicio`:
 | Nome | Conteúdo |
 |---|---|
 | `favoritos` | Chaves dos favoritos, uma por linha, na ordem em que aparecem |
+| `conhece_gesto` | Se o gesto de arrastar já foi usado |
+| `dispensou_fundo` | Se o aviso do fundo preto foi dispensado |
+| `fundo_aplicado` | Número do papel de parede preto aplicado |
 | `desenho:<chave>` | Código do desenho escolhido; ausente quando é o automático |
 
 Um favorito desinstalado some do início, mas continua anotado. Ele é descartado na próxima vez que os favoritos forem alterados.
@@ -236,8 +352,10 @@ As cores ficam em `res/values/cores.xml`:
 |---|---|---|
 | `fundo` | `#000000` | Todas as telas |
 | `texto` | `#FFFFFF` | Relógio, nomes e desenhos |
-| `texto_suave` | `#ADADAD` | Data, avisos e campo de busca |
-| `borda` | branco a 30% | Contorno da busca no início |
+| `texto_suave` | `#ADADAD` | Data, avisos e textos de apoio |
+| `barra` | `#1C1C1C` | Fundo da barrinha de opções |
+| `sombra` | preto a 50% | Escurece a tela atrás da barrinha |
+| `borda` | branco a 30% | Contorno da barrinha |
 | `borda_ativa` | branco a 45% | Contorno do campo na tela de busca |
 
 - **Fonte:** Manrope, em um único arquivo com peso variável. O relógio usa peso 300, os textos 400 e os títulos 500.
@@ -251,12 +369,20 @@ As cores ficam em `res/values/cores.xml`:
 - A lista e os ícones ficam na memória depois da primeira carga.
 - Conversão, leitura de arquivos e consulta de aplicativos acontecem fora da linha principal.
 - A primeira abertura depois de instalar é a mais lenta, porque todos os ícones são convertidos.
+- O movimento entre o início e a lista só acontece com o dedo na tela e por uma fração de segundo depois.
 
 Parte da experiência não depende deste código. A tela de aplicativos recentes e as animações de abrir e fechar costumam pertencer ao launcher de fábrica, e o comportamento varia conforme a marca.
 
-## Privacidade
+## Permissões e privacidade
 
-- O aplicativo não pede nenhuma permissão. Sem a de internet, não consegue enviar dados.
+Desde a 1.3 há duas permissões. As duas são liberadas na instalação, sem pergunta, e nenhuma dá acesso a dados pessoais.
+
+| Permissão | Para que serve |
+|---|---|
+| `SET_WALLPAPER` | Botão "Usar fundo preto" |
+| `REQUEST_DELETE_PACKAGES` | Abrir a confirmação de exclusão. Não permite excluir sem você confirmar |
+
+- Sem a permissão de internet, o aplicativo não consegue enviar dados.
 - A lista de aplicativos instalados é lida, usada na tela e não é gravada. Ficam no celular apenas os ícones convertidos, cujos nomes de arquivo identificam o aplicativo.
 - `allowBackup` está ligado: se a cópia de segurança do Android estiver ativa, os favoritos e ícones escolhidos podem ir junto. Para impedir, troque para `false` no `AndroidManifest.xml`.
 
@@ -284,12 +410,21 @@ O Android só atualiza um aplicativo por cima de outro se os dois tiverem a mesm
 
 Para publicar em uma loja, crie uma chave própria e guarde-a em lugar seguro.
 
+### Testes
+
+```
+./gradlew test
+```
+
+Roda os testes de `app/src/test`, sem precisar de um celular. Eles usam JUnit, que não vai para o instalador.
+
 ### Nova versão
 
 1. Aumente `versionCode` e `versionName` em `app/build.gradle.kts`.
 2. Se a conversão de ícones mudou, aumente o número em `nomeDoArquivo`.
-3. Gere o instalador e copie para `instaladores`.
-4. Atualize o histórico no README e nesta documentação.
+3. Rode os testes.
+4. Gere o instalador e copie para `instaladores`.
+5. Atualize o histórico no README e nesta documentação.
 
 ## Como fazer mudanças comuns
 
@@ -301,6 +436,8 @@ Para publicar em uma loja, crie uma chave própria e guarde-a em lugar seguro.
 
 **Mudar os favoritos iniciais.** Altere `FAVORITOS_INICIAIS` no fim de `MainActivity.kt`. Só vale para quem ainda não abriu o aplicativo.
 
+**Mudar o jeito do arrasto.** A distância e a velocidade mínima ficam no fim de `Transicao.kt`. A rapidez com que a tela termina o movimento é `RAPIDEZ`, no fim de `Gaveta.kt`: quanto maior, mais rápido.
+
 **Reconhecer mais um tipo de aplicativo.** Acrescente o desenho e o chamado correspondente em `TIPOS`, no fim de `Catalogo.kt`.
 
 ## Limitações conhecidas
@@ -309,7 +446,9 @@ Para publicar em uma loja, crie uma chave própria e guarde-a em lugar seguro.
 - Não aceita pastas, miniaplicativos nem papel de parede.
 - Não mostra avisos de mensagens não lidas.
 - Não permite reordenar os favoritos: um novo entra sempre no fim.
-- Não há atalho para desinstalar um aplicativo.
+- "Atualizar" abre a loja mesmo quando não há versão nova: o Android não informa isso a outros aplicativos.
+- O painel de atalhos e a tela de recentes pertencem ao sistema e não podem ser redesenhados.
+- Se o launcher de fábrica travar, os recentes não abrem até ele ser parado ou o celular reiniciar.
 - Aplicativos do perfil de trabalho aparecem sem marca que os diferencie.
 - Em telas muito baixas, os cinco favoritos podem não caber.
 - Os textos existem só em português.
@@ -318,17 +457,41 @@ Para publicar em uma loja, crie uma chave própria e guarde-a em lugar seguro.
 
 | Item | Situação |
 |---|---|
-| Compilação e assinatura das três versões | Feito |
+| Compilação e assinatura das cinco versões | Feito |
+| Contas do arrasto | 26 testes automáticos, um deles com 3.000 sequências sorteadas |
+| Arrasto ligado às telas | Código do instalador testado em computador, com um Android simulado, em 21 situações |
+| Arrasto da 1.3.1 em celular | Ainda não confirmado |
+| Correção dos recentes | Causa encontrada no código do Android. Ainda não confirmada em celular |
 | Regra da busca | Testada em computador, com cinco nomes |
 | Separação do símbolo | Testada em computador, com quatro ícones de teste |
 | Tela inicial da 1.1 | Aberta em um celular real |
 | Tela inicial da 1.2 | Ainda não confirmada em celular |
-| Busca e troca de ícone | Ainda não confirmadas em celular |
+| Arrasto da 1.3 | Usado em um celular real: funcionava, mas aos saltos. Refeito na 1.3.1 |
+| Barrinha, exclusão e fundo preto | Ainda não confirmados em celular |
+| Lista e troca de ícone | Ainda não confirmadas em celular |
 | Geração pelo Android Studio | Ainda não testada |
 
-Não há testes automáticos no projeto.
+Os testes automáticos estão em `app/src/test`. Os demais testes de computador foram feitos à parte.
 
 ## Histórico de versões
+
+### 1.3.1
+
+- A tela acompanha o dedo ao abrir e fechar a lista e termina na velocidade em que ele a soltou
+- Puxar a lista até o topo e continuar volta ao início, sem levantar o dedo
+- Marca que confundia os aplicativos recentes retirada do manifesto
+- O launcher não reage mais aos gestos que começam na faixa do sistema
+- Orientação para destravar os recentes, ao segurar o relógio
+- Primeiros testes automáticos
+
+### 1.3
+
+- Barrinha ao segurar um aplicativo, com início, trocar ícone, atualizar e excluir
+- Arrastar para cima abre a lista de aplicativos, e para baixo volta
+- Campo de busca removido do início e mantido na lista
+- O teclado não abre mais sozinho na lista
+- Botão "Usar fundo preto"
+- Duas permissões novas
 
 ### 1.2
 

@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Nenhuma permissão: o launcher não acessa internet, contatos nem arquivos. -->
+    <!-- As duas são liberadas na instalação e não dão acesso a dados pessoais.
+         O launcher não acessa internet, contatos nem arquivos. -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <queries>
         <intent>
@@ -17,10 +20,11 @@
         android:supportsRtl="true"
         android:theme="@style/Tema">
 
+        <!-- Sem excludeFromRecents: com essa marca, o Android procura o aplicativo de
+             baixo ao abrir os recentes e se confunde. A tela inicial já não aparece lá. -->
         <activity
             android:name="com.lopex57.inicio.MainActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout"
-            android:excludeFromRecents="true"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="portrait"

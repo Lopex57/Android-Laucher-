@@ -1,11 +1,11 @@
 # Início
 
-Launcher minimalista para Android, feito para reduzir distração. Substitui a tela inicial do celular por um relógio, cinco aplicativos favoritos e uma busca, tudo em branco sobre preto.
+Launcher minimalista para Android, feito para reduzir distração. Substitui a tela inicial do celular por um relógio, até cinco aplicativos favoritos, tudo em branco sobre preto. O resto fica a um arrasto de distância.
 
 - Android 8.0 ou mais novo
 - Kotlin, sem nenhuma biblioteca externa
-- Nenhuma permissão, nem de internet
-- Instalador com cerca de 175 KB
+- Sem acesso a internet, contatos ou arquivos
+- Instalador com cerca de 190 KB
 
 Para os detalhes de cada parte, veja a [documentação completa](docs/DOCUMENTACAO.md).
 
@@ -14,22 +14,27 @@ Para os detalhes de cada parte, veja a [documentação completa](docs/DOCUMENTAC
 | O que fazer | Como |
 |---|---|
 | Abrir um favorito | Tocar nele |
-| Achar qualquer aplicativo | Tocar em "Buscar aplicativo" e digitar, com ou sem acento |
+| Ver todos os aplicativos | Arrastar para cima no início |
+| Voltar ao início | Puxar a lista para baixo |
+| Achar um aplicativo | Tocar no campo da lista e digitar, com ou sem acento |
 | Abrir o primeiro resultado | Confirmar no teclado |
-| Trocar o ícone | Segurar o aplicativo |
-| Pôr ou tirar do início | Segurar o aplicativo e tocar em "Pôr no início" ou "Tirar do início" |
+| Pôr ou tirar do início, trocar o ícone, atualizar ou excluir | Segurar o aplicativo e escolher na barrinha |
+| Destravar os aplicativos recentes | Segurar o relógio e seguir a orientação |
 
 ## Como instalar
 
 1. Baixe o arquivo mais novo da pasta [`instaladores`](instaladores) no celular e abra.
 2. Autorize a instalação. O Android avisa que o aplicativo é desconhecido porque ele não veio da loja.
 3. Abra o **Início** e toque em "Usar como tela inicial".
+4. Se quiser, toque em "Usar fundo preto", para o preto aparecer também atrás dos aplicativos recentes.
+
+Depois de atualizar da 1.3 ou anterior, reinicie o celular uma vez, para o Android esquecer a configuração antiga dos [aplicativos recentes](docs/DOCUMENTACAO.md#aplicativos-recentes).
 
 Para voltar ao launcher anterior, abra as configurações do Android, procure por aplicativos padrão e escolha o antigo.
 
 ## Como o código funciona
 
-O aplicativo tem uma única `Activity`. As três telas (início, busca e troca de ícone) já ficam montadas dentro dela, e o código só mostra uma e esconde as outras. Por isso a troca é imediata e sem animação.
+O aplicativo tem uma única `Activity`. As três telas (início, lista de aplicativos e troca de ícone) já ficam montadas dentro dela, e o código só muda qual aparece. Entre o início e a lista, a tela acompanha o dedo.
 
 ```mermaid
 flowchart LR
@@ -46,6 +51,9 @@ flowchart LR
 3. **`Traco`** cuida do caso mais difícil: separar o símbolo do fundo quando o aplicativo não traz um desenho de uma cor.
 4. **`MainActivity`** recebe a lista pronta e desenha as telas.
 5. **`Preferencias`** guarda os favoritos e os ícones trocados.
+6. **`Gaveta`** faz as contas do arrasto entre o início e a lista, e **`Transicao`** as aplica na tela.
+7. **`Recentes`** orienta quando os aplicativos recentes travam.
+8. **`FundoPreto`** troca o papel de parede, só quando você pede.
 
 A lista só é refeita quando um aplicativo é instalado, atualizado ou removido. O relógio só é atualizado enquanto a tela inicial está visível.
 
@@ -60,10 +68,15 @@ app/src/main/
 │   ├── Catalogo.kt                lista de aplicativos instalados
 │   ├── Conversor.kt               padronização dos ícones
 │   ├── Traco.kt                   separa o símbolo do fundo
+│   ├── Gaveta.kt                  contas do arrasto
+│   ├── Transicao.kt               leva o arrasto para a tela
+│   ├── Recentes.kt                ajuda com os aplicativos recentes
+│   ├── FundoPreto.kt              papel de parede preto
 │   ├── Desenho.kt                 desenhos da troca de ícone
 │   ├── Preferencias.kt            o que fica salvo
 │   └── Modelo.kt                  dados de um aplicativo e regras da busca
 └── res/                           telas, cores, textos e desenhos
+app/src/test/                      testes do arrasto
 docs/                              documentação
 instaladores/                      um instalador por versão
 ```
@@ -76,7 +89,7 @@ Abra a pasta no Android Studio e aperte o botão de executar, ou rode:
 ./gradlew assembleDebug
 ```
 
-O arquivo sai em `app/build/outputs/apk/debug`. Leia antes a parte sobre a [chave de assinatura](docs/DOCUMENTACAO.md#chave-de-assinatura), que decide se o novo instalador atualiza por cima do antigo.
+O arquivo sai em `app/build/outputs/apk/debug`. Para rodar os testes, use `./gradlew test`. Leia antes a parte sobre a [chave de assinatura](docs/DOCUMENTACAO.md#chave-de-assinatura), que decide se o novo instalador atualiza por cima do antigo.
 
 > Os instaladores deste repositório foram gerados com ferramentas de linha de comando. A geração pelo Android Studio está configurada, mas ainda não foi testada.
 
@@ -84,6 +97,8 @@ O arquivo sai em `app/build/outputs/apk/debug`. Leia antes a parte sobre a [chav
 
 | Versão | O que mudou |
 |---|---|
+| 1.3.1 | A tela acompanha o dedo ao abrir e fechar a lista, e correção nos aplicativos recentes |
+| 1.3 | Barrinha de opções ao segurar, arrastar para abrir os aplicativos, início sem busca e fundo preto |
 | 1.2 | Ícones sem círculo em volta, maiores e alinhados com o texto |
 | 1.1 | Fundo preto absoluto e ícones brancos, com separação automática do símbolo |
 | 1.0 | Primeira versão: início, busca e troca de ícone |

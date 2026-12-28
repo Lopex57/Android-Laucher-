@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/opcoes"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/sombra"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:id="@+id/barra"
+        android:layout_width="match_parent"
+        android:layout_height="84dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:background="@drawable/barra"
+        android:clickable="true"
+        android:orientation="horizontal"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp">
+
+        <TextView
+            android:id="@+id/opcao_fixar"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:drawableTop="@drawable/ic_casa"
+            android:drawablePadding="4dp"
+            android:gravity="center_horizontal"
+            android:maxLines="2"
+            android:paddingTop="14dp"
+            android:text="@string/fixar"
+            android:textColor="@color/texto"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/opcao_icone"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:drawableTop="@drawable/ic_lapis"
+            android:drawablePadding="4dp"
+            android:gravity="center_horizontal"
+            android:maxLines="2"
+            android:paddingTop="14dp"
+            android:text="@string/trocar"
+            android:textColor="@color/texto"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/opcao_atualizar"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:drawableTop="@drawable/ic_atualizar"
+            android:drawablePadding="4dp"
+            android:gravity="center_horizontal"
+            android:maxLines="2"
+            android:paddingTop="14dp"
+            android:text="@string/atualizar"
+            android:textColor="@color/texto"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/opcao_excluir"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:drawableTop="@drawable/ic_excluir"
+            android:drawablePadding="4dp"
+            android:gravity="center_horizontal"
+            android:maxLines="2"
+            android:paddingTop="14dp"
+            android:text="@string/excluir"
+            android:textColor="@color/texto"
+            android:textSize="12sp" />
+    </LinearLayout>
+</FrameLayout>

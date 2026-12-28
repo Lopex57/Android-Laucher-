@@ -2,21 +2,25 @@ package com.lopex57.inicio
 
 import android.app.Activity
 import android.app.role.RoleManager
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Rect
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.text.format.DateFormat
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.BaseAdapter
 import android.widget.EditText
@@ -29,12 +33,15 @@ import android.widget.Toast
 import java.util.Date
 import java.util.Locale
 
-/** A tela inicial. As três telas ficam aqui e trocam na hora, sem animação. */
+/** A tela inicial. As três telas ficam aqui; a [Transicao] move as duas primeiras. */
 class MainActivity : Activity() {
     private enum class Tela { INICIO, BUSCA, TROCAR }
 
     private lateinit var preferencias: Preferencias
     private lateinit var catalogo: Catalogo
+    private lateinit var fundoPreto: FundoPreto
+    private lateinit var transicao: Transicao
+    private lateinit var recentes: Recentes
     private lateinit var letraFina: Typeface
     private lateinit var letra: Typeface
     private lateinit var letraMedia: Typeface
@@ -44,12 +51,14 @@ class MainActivity : Activity() {
     private lateinit var data: TextView
     private lateinit var areaDosFavoritos: LinearLayout
     private lateinit var previa: ImageView
+    private lateinit var lista: ListView
+    private lateinit var opcoes: View
 
-    private var tela = Tela.INICIO
-    private var origemDaTroca = Tela.BUSCA
+    private var trocandoIcone = false
     private var todos: List<App> = emptyList()
     private var filtrados: List<App> = emptyList()
     private var appEmTroca: App? = null
+    private var appDasOpcoes: App? = null
     private var desenhoEscolhido: Desenho? = null
 
     private val listaDeApps = ListaDeApps()
@@ -65,6 +74,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         preferencias = Preferencias(this)
+        fundoPreto = FundoPreto(this)
+        recentes = Recentes(this) { abrirNoSistema(it, R.string.nao_abriu) }
         letraFina = carregarLetra(300)
         letra = carregarLetra(400)
         letraMedia = carregarLetra(500)
@@ -74,7 +85,9 @@ class MainActivity : Activity() {
         ajustarBordas()
         prepararInicio()
         prepararBusca()
+        prepararTransicao()
         prepararTroca()
+        prepararOpcoes()
 
         catalogo = Catalogo(applicationContext) { apps -> receberApps(apps) }
         catalogo.iniciar()
@@ -91,12 +104,13 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        findViewById<View>(R.id.definir_padrao).visibility = if (ehPadrao()) View.GONE else View.VISIBLE
+        atualizarAvisos()
     }
 
     override fun onStop() {
         unregisterReceiver(relogio)
-        mostrar(Tela.INICIO)
+        fecharOpcoes()
+        mostrar(Tela.INICIO, comMovimento = false)
         super.onStop()
     }
 
@@ -108,14 +122,16 @@ class MainActivity : Activity() {
     /** Chamado quando o botão ou gesto de início é usado com o launcher já aberto. */
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
+        fecharOpcoes()
         mostrar(Tela.INICIO)
     }
 
     @Deprecated("Deprecated in Java")
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
+        if (fecharOpcoes()) return
         when (tela) {
-            Tela.TROCAR -> mostrar(origemDaTroca)
+            Tela.TROCAR -> voltarDaTroca()
             Tela.BUSCA -> mostrar(Tela.INICIO)
             // No início não há para onde voltar.
             Tela.INICIO -> if (!ehPadrao()) super.onBackPressed()
@@ -130,8 +146,37 @@ class MainActivity : Activity() {
         areaDosFavoritos = findViewById<LinearLayout>(R.id.favoritos)
         hora.typeface = letraFina
         hora.fontFeatureSettings = "tnum"
-        findViewById<View>(R.id.abrir_busca).setOnClickListener { mostrar(Tela.BUSCA) }
+        hora.setOnLongClickListener {
+            transicao.desistir()
+            recentes.explicar()
+            true
+        }
         findViewById<View>(R.id.definir_padrao).setOnClickListener { pedirParaSerPadrao() }
+        findViewById<View>(R.id.dica).setOnClickListener { mostrar(Tela.BUSCA) }
+        findViewById<View>(R.id.dispensar_fundo).setOnClickListener {
+            preferencias.dispensouFundoPreto = true
+            atualizarAvisos()
+        }
+        findViewById<View>(R.id.fundo_preto).setOnClickListener {
+            findViewById<View>(R.id.aviso_fundo).visibility = View.GONE
+            fundoPreto.aplicar { deuCerto ->
+                if (!deuCerto) Toast.makeText(this, R.string.fundo_falhou, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    /** Um aviso por vez: primeiro virar a tela inicial, depois o fundo preto. */
+    private fun atualizarAvisos() {
+        val padrao = ehPadrao()
+        val oferecerFundo = padrao && !preferencias.dispensouFundoPreto && fundoPreto.podeOferecer()
+        findViewById<View>(R.id.definir_padrao).visibility = if (padrao) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.aviso_fundo).visibility = if (oferecerFundo) View.VISIBLE else View.GONE
+
+        // Some depois do primeiro uso, mas fica para quem usa o leitor de tela,
+        // porque nesse caso o gesto não chega ao launcher.
+        val leitorDeTela = getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
+        val mostrarDica = leitorDeTela || !preferencias.conheceOGesto
+        findViewById<View>(R.id.dica).visibility = if (mostrarDica) View.VISIBLE else View.GONE
     }
 
     private fun atualizarRelogio() {
@@ -163,7 +208,7 @@ class MainActivity : Activity() {
             aplicarLetra(linha)
             preencherLinha(linha, app)
             linha.setOnClickListener { abrir(app, it) }
-            linha.setOnLongClickListener { trocarIcone(app); true }
+            linha.setOnLongClickListener { abrirOpcoes(app, it); true }
             areaDosFavoritos.addView(linha)
         }
     }
@@ -183,10 +228,10 @@ class MainActivity : Activity() {
             if (campo.text.isNotBlank()) filtrados.firstOrNull()?.let { abrir(it, vista) }
             true
         }
-        val lista = findViewById<ListView>(R.id.lista)
+        lista = findViewById<ListView>(R.id.lista)
         lista.adapter = listaDeApps
         lista.setOnItemClickListener { _, linha, posicao, _ -> abrir(filtrados[posicao], linha) }
-        lista.setOnItemLongClickListener { _, _, posicao, _ -> trocarIcone(filtrados[posicao]); true }
+        lista.setOnItemLongClickListener { _, linha, posicao, _ -> abrirOpcoes(filtrados[posicao], linha); true }
     }
 
     private fun filtrar() {
@@ -213,43 +258,106 @@ class MainActivity : Activity() {
         }
     }
 
-    // ---------- Troca de ícone ----------
+    // ---------- Arrastar ----------
 
-    private fun prepararTroca() {
-        previa = findViewById<ImageView>(R.id.previa)
-        findViewById<TextView>(R.id.usar).typeface = letraMedia
-        findViewById<TextView>(R.id.trocar_titulo).typeface = letraMedia
-        findViewById<View>(R.id.trocar_voltar).setOnClickListener { mostrar(origemDaTroca) }
-        findViewById<View>(R.id.automatico).setOnClickListener { escolherDesenho(null) }
-        findViewById<View>(R.id.fixar).setOnClickListener { alternarFavorito() }
-        findViewById<View>(R.id.usar).setOnClickListener {
-            appEmTroca?.let { preferencias.salvarDesenho(it, desenhoEscolhido) }
-            mostrarFavoritos()
-            listaDeApps.notifyDataSetChanged()
-            mostrar(origemDaTroca)
+    private fun prepararTransicao() {
+        transicao = Transicao(
+            inicio = findViewById<View>(R.id.inicio),
+            busca = findViewById<View>(R.id.busca),
+            lista = lista,
+            cancelarToque = { cancelarToque(it) },
+            aoComecar = { esconderTeclado() },
+            aoParar = { aberta, comDedo -> aoPararTransicao(aberta, comDedo) }
+        )
+    }
+
+    /**
+     * No início, arrastar para cima abre os aplicativos. Na lista, puxar para
+     * baixo a partir do topo volta. Os outros toques seguem o caminho normal.
+     */
+    override fun dispatchTouchEvent(toque: MotionEvent): Boolean {
+        val livre = !trocandoIcone && opcoes.visibility != View.VISIBLE
+        return transicao.tratar(toque, livre) || super.dispatchTouchEvent(toque)
+    }
+
+    /** Avisa ao item tocado que virou arrasto, para ele não abrir nem mostrar opções. */
+    private fun cancelarToque(toque: MotionEvent) {
+        val cancelamento = MotionEvent.obtain(toque)
+        cancelamento.action = MotionEvent.ACTION_CANCEL
+        super.dispatchTouchEvent(cancelamento)
+        cancelamento.recycle()
+    }
+
+    /** O que dá trabalho fica para depois do movimento, com a tela já escondida. */
+    private fun aoPararTransicao(aberta: Boolean, comDedo: Boolean) {
+        if (!aberta) {
+            if (campo.text.isNotEmpty()) campo.setText("")
+            if (lista.canScrollList(-1)) lista.setSelection(0)
+            return
         }
-        val grade = findViewById<GridView>(R.id.desenhos)
-        grade.adapter = gradeDeDesenhos
-        grade.setOnItemClickListener { _, _, posicao, _ -> escolherDesenho(Desenho.values()[posicao]) }
+        // O teclado só abre ao tocar no campo, para a lista aparecer inteira.
+        findViewById<View>(R.id.busca).requestFocus()
+        if (comDedo && !preferencias.conheceOGesto) {
+            preferencias.conheceOGesto = true
+            atualizarAvisos()
+        }
     }
 
-    private fun trocarIcone(app: App) {
-        origemDaTroca = tela
-        appEmTroca = app
-        findViewById<TextView>(R.id.previa_nome).text = app.nome
-        atualizarBotaoFixar(app)
-        escolherDesenho(preferencias.desenho(app))
-        mostrar(Tela.TROCAR)
+    private fun esconderTeclado() {
+        if (!campo.hasFocus()) return
+        val teclado = getSystemService(InputMethodManager::class.java)
+        teclado.hideSoftInputFromWindow(campo.windowToken, 0)
     }
 
-    private fun escolherDesenho(desenho: Desenho?) {
-        desenhoEscolhido = desenho
-        appEmTroca?.let { desenharIcone(previa, it, desenho) }
-        gradeDeDesenhos.notifyDataSetChanged()
+    // ---------- Opções do aplicativo ----------
+
+    private fun prepararOpcoes() {
+        opcoes = findViewById<View>(R.id.opcoes)
+        opcoes.setOnClickListener { fecharOpcoes() }
+        aoEscolher(R.id.opcao_fixar) { alternarFavorito(it) }
+        aoEscolher(R.id.opcao_icone) { trocarIcone(it) }
+        aoEscolher(R.id.opcao_atualizar) { atualizar(it) }
+        aoEscolher(R.id.opcao_excluir) { excluir(it) }
     }
 
-    private fun alternarFavorito() {
-        val app = appEmTroca ?: return
+    private fun aoEscolher(botao: Int, acao: (App) -> Unit) {
+        findViewById<View>(botao).setOnClickListener {
+            val app = appDasOpcoes
+            fecharOpcoes()
+            if (app != null) acao(app)
+        }
+    }
+
+    /** Mostra a barrinha logo acima do aplicativo ou, sem espaço, logo abaixo. */
+    private fun abrirOpcoes(app: App, linha: View) {
+        appDasOpcoes = app
+        transicao.desistir()
+        val fixado = app.chave in preferencias.favoritos.orEmpty()
+        findViewById<TextView>(R.id.opcao_fixar).setText(if (fixado) R.string.desafixar else R.string.fixar)
+        findViewById<View>(R.id.opcao_excluir).visibility = if (app.podeExcluir) View.VISIBLE else View.GONE
+
+        val raiz = findViewById<View>(R.id.raiz)
+        val posicaoDaLinha = IntArray(2)
+        val posicaoDaRaiz = IntArray(2)
+        linha.getLocationInWindow(posicaoDaLinha)
+        raiz.getLocationInWindow(posicaoDaRaiz)
+        val barra = findViewById<View>(R.id.barra)
+        val altura = barra.layoutParams.height
+        val topoDaLinha = posicaoDaLinha[1] - posicaoDaRaiz[1] - raiz.paddingTop
+        val acima = topoDaLinha - altura
+        barra.translationY = (if (acima >= 0) acima else topoDaLinha + linha.height).toFloat()
+        opcoes.visibility = View.VISIBLE
+    }
+
+    /** Devolve verdadeiro se a barrinha estava aberta. */
+    private fun fecharOpcoes(): Boolean {
+        if (opcoes.visibility != View.VISIBLE) return false
+        opcoes.visibility = View.GONE
+        appDasOpcoes = null
+        return true
+    }
+
+    private fun alternarFavorito(app: App) {
         // Descarta os que já foram desinstalados, para não ocuparem lugar.
         val instalados = todos.map { it.chave }.toSet()
         val atuais = preferencias.favoritos.orEmpty().filter { it in instalados }
@@ -261,13 +369,62 @@ class MainActivity : Activity() {
                 return
             }
         }
-        atualizarBotaoFixar(app)
         mostrarFavoritos()
     }
 
-    private fun atualizarBotaoFixar(app: App) {
-        val fixado = app.chave in preferencias.favoritos.orEmpty()
-        findViewById<TextView>(R.id.fixar).setText(if (fixado) R.string.desafixar else R.string.fixar)
+    /** Só a loja pode atualizar um aplicativo, então abre a página dele lá. */
+    private fun atualizar(app: App) {
+        val pagina = Uri.parse("market://details?id=" + app.componente.packageName)
+        abrirNoSistema(Intent(Intent.ACTION_VIEW, pagina), R.string.sem_loja)
+    }
+
+    /** O próprio Android pergunta se deve mesmo excluir. */
+    private fun excluir(app: App) {
+        val pacote = Uri.fromParts("package", app.componente.packageName, null)
+        val pedido = Intent(Intent.ACTION_DELETE, pacote).putExtra(Intent.EXTRA_USER, app.usuario)
+        abrirNoSistema(pedido, R.string.nao_excluiu)
+    }
+
+    private fun abrirNoSistema(pedido: Intent, seFalhar: Int) {
+        try {
+            startActivity(pedido.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, seFalhar, Toast.LENGTH_SHORT).show()
+        } catch (e: SecurityException) {
+            Toast.makeText(this, seFalhar, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // ---------- Troca de ícone ----------
+
+    private fun prepararTroca() {
+        previa = findViewById<ImageView>(R.id.previa)
+        findViewById<TextView>(R.id.usar).typeface = letraMedia
+        findViewById<TextView>(R.id.trocar_titulo).typeface = letraMedia
+        findViewById<View>(R.id.trocar_voltar).setOnClickListener { voltarDaTroca() }
+        findViewById<View>(R.id.automatico).setOnClickListener { escolherDesenho(null) }
+        findViewById<View>(R.id.usar).setOnClickListener {
+            appEmTroca?.let { preferencias.salvarDesenho(it, desenhoEscolhido) }
+            mostrarFavoritos()
+            listaDeApps.notifyDataSetChanged()
+            voltarDaTroca()
+        }
+        val grade = findViewById<GridView>(R.id.desenhos)
+        grade.adapter = gradeDeDesenhos
+        grade.setOnItemClickListener { _, _, posicao, _ -> escolherDesenho(Desenho.values()[posicao]) }
+    }
+
+    private fun trocarIcone(app: App) {
+        appEmTroca = app
+        findViewById<TextView>(R.id.previa_nome).text = app.nome
+        escolherDesenho(preferencias.desenho(app))
+        mostrar(Tela.TROCAR)
+    }
+
+    private fun escolherDesenho(desenho: Desenho?) {
+        desenhoEscolhido = desenho
+        appEmTroca?.let { desenharIcone(previa, it, desenho) }
+        gradeDeDesenhos.notifyDataSetChanged()
     }
 
     private inner class GradeDeDesenhos : BaseAdapter() {
@@ -290,25 +447,28 @@ class MainActivity : Activity() {
 
     // ---------- Partes comuns ----------
 
-    private fun mostrar(nova: Tela) {
-        if (nova == tela) return
-        val saindoDaBusca = tela == Tela.BUSCA
-        tela = nova
-        findViewById<View>(R.id.inicio).visibility = if (nova == Tela.INICIO) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.busca).visibility = if (nova == Tela.BUSCA) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.trocar).visibility = if (nova == Tela.TROCAR) View.VISIBLE else View.GONE
-
-        val teclado = getSystemService(InputMethodManager::class.java)
-        if (saindoDaBusca) teclado.hideSoftInputFromWindow(campo.windowToken, 0)
-        if (nova == Tela.INICIO) {
-            campo.setText("")
-            findViewById<ListView>(R.id.lista).setSelection(0)
+    private val tela: Tela
+        get() = when {
+            trocandoIcone -> Tela.TROCAR
+            transicao.aberta -> Tela.BUSCA
+            else -> Tela.INICIO
         }
-        if (nova == Tela.BUSCA) {
-            campo.requestFocus()
-            campo.post { teclado.showSoftInput(campo, 0) }
+
+    private fun mostrar(nova: Tela, comMovimento: Boolean = true) {
+        // A tela de trocar ícone aparece e some de uma vez.
+        val deUmaVez = trocandoIcone || !comMovimento
+        trocandoIcone = nova == Tela.TROCAR
+        findViewById<View>(R.id.trocar).visibility = if (trocandoIcone) View.VISIBLE else View.GONE
+        if (trocandoIcone) {
+            esconderTeclado()
+            transicao.esconder()
+        } else {
+            transicao.irPara(aberta = nova == Tela.BUSCA, comMovimento = !deUmaVez)
         }
     }
+
+    /** Volta para a tela de onde a troca de ícone foi aberta. */
+    private fun voltarDaTroca() = mostrar(if (transicao.aberta) Tela.BUSCA else Tela.INICIO)
 
     private fun abrir(app: App, vista: View) {
         val lugar = IntArray(2)
@@ -359,11 +519,17 @@ class MainActivity : Activity() {
                     WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()
                 val b = bordas.getInsets(tipos)
                 vista.setPadding(b.left, b.top, b.right, b.bottom)
+                val gestos = bordas.getInsets(WindowInsets.Type.mandatorySystemGestures())
+                transicao.reservar(gestos.top, gestos.bottom)
             } else {
                 vista.setPadding(
                     bordas.systemWindowInsetLeft, bordas.systemWindowInsetTop,
                     bordas.systemWindowInsetRight, bordas.systemWindowInsetBottom
                 )
+                if (Build.VERSION.SDK_INT == 29) {
+                    val gestos = bordas.mandatorySystemGestureInsets
+                    transicao.reservar(gestos.top, gestos.bottom)
+                }
             }
             bordas
         }

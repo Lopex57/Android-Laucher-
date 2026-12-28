@@ -48,18 +48,42 @@
         android:textSize="15sp"
         android:visibility="gone" />
 
-    <TextView
-        android:id="@+id/abrir_busca"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginTop="28dp"
-        android:background="@drawable/campo"
-        android:drawableStart="@drawable/ic_busca"
-        android:drawablePadding="12dp"
+    <LinearLayout
+        android:id="@+id/aviso_fundo"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
         android:gravity="center_vertical"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:text="@string/buscar"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/fundo_preto"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:text="@string/fundo_preto"
+            android:textColor="@color/texto_suave"
+            android:textSize="15sp" />
+
+        <ImageButton
+            android:id="@+id/dispensar_fundo"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:alpha="0.68"
+            android:background="@null"
+            android:contentDescription="@string/dispensar"
+            android:padding="14dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_fechar" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/dica"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:gravity="center"
+        android:text="@string/arraste"
         android:textColor="@color/texto_suave"
-        android:textSize="16sp" />
+        android:textSize="14sp"
+        android:visibility="gone" />
 </LinearLayout>
