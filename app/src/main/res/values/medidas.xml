@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Medidas usadas nas telas e também na conversão dos logotipos (Catalogo.kt). Como
+     as duas leem daqui, a imagem sai com os pontos exatos da vista e nunca é esticada. -->
+<resources>
+    <dimen name="icone_inicio">32dp</dimen>
+    <dimen name="icone_lista">30dp</dimen>
+    <dimen name="icone_previa">88dp</dimen>
+
+    <!-- As listas começam 4 dp antes da margem. É a borda vazia dos ícones, e assim
+         o traço deles fica alinhado com os textos sem sair da linha, que o cortaria. -->
+    <dimen name="recuo_dos_icones">-4dp</dimen>
+    <dimen name="volta_do_recuo">4dp</dimen>
+</resources>

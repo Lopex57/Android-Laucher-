@@ -38,8 +38,8 @@
 
     <ImageView
         android:id="@+id/previa"
-        android:layout_width="88dp"
-        android:layout_height="88dp"
+        android:layout_width="@dimen/icone_previa"
+        android:layout_height="@dimen/icone_previa"
         android:layout_marginTop="20dp"
         android:importantForAccessibility="no" />
 

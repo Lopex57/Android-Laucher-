@@ -7,7 +7,9 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -16,14 +18,22 @@ import android.os.UserManager
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
+import android.util.DisplayMetrics
 import java.text.Collator
 import java.util.concurrent.Executors
 
 /**
  * A lista de aplicativos instalados. Fica na memória e só é refeita
  * quando algo é instalado, atualizado ou removido.
+ *
+ * Os ícones que faltam são convertidos depois de a lista aparecer, a começar pelos de
+ * [primeiros], para a tela inicial nunca ficar esperando por eles.
  */
-class Catalogo(private val context: Context, private val aoMudar: (List<App>) -> Unit) {
+class Catalogo(
+    private val context: Context,
+    private val primeiros: () -> Collection<String>,
+    private val aoMudar: (List<App>) -> Unit
+) {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val usuarios = context.getSystemService(UserManager::class.java)
     private val pacotes: PackageManager = context.packageManager
@@ -31,6 +41,12 @@ class Catalogo(private val context: Context, private val aoMudar: (List<App>) ->
     private val principal = Handler(Looper.getMainLooper())
     private val fila = Executors.newSingleThreadExecutor()
     private val recarregar = Runnable { carregar() }
+    @Volatile private var encerrado = false
+
+    // As mesmas medidas das telas, já arredondadas pelo Android do mesmo jeito.
+    private val noInicio = context.resources.getDimensionPixelSize(R.dimen.icone_inicio)
+    private val naLista = context.resources.getDimensionPixelSize(R.dimen.icone_lista)
+    private val naPrevia = context.resources.getDimensionPixelSize(R.dimen.icone_previa)
 
     private val observador = object : LauncherApps.Callback() {
         override fun onPackageAdded(pacote: String?, usuario: UserHandle?) = agendar()
@@ -46,6 +62,7 @@ class Catalogo(private val context: Context, private val aoMudar: (List<App>) ->
     }
 
     fun encerrar() {
+        encerrado = true
         launcherApps.unregisterCallback(observador)
         principal.removeCallbacksAndMessages(null)
         fila.shutdownNow()
@@ -65,13 +82,67 @@ class Catalogo(private val context: Context, private val aoMudar: (List<App>) ->
         principal.postDelayed(recarregar, 400)
     }
 
-    private fun carregar() {
+    /** Prepara o logotipo no tamanho da tela de trocar ícone. Responde nulo se não der. */
+    fun ampliar(app: App, resposta: (Bitmap?) -> Unit) {
         fila.execute {
-            val lista = montar()
-            principal.post { aoMudar(lista) }
+            val imagem = imagens(app, listOf(naPrevia))?.first()
+            conversor.guardarMesa()
+            responder { resposta(imagem) }
         }
     }
 
+    private fun responder(acao: () -> Unit) {
+        principal.post { if (!encerrado) acao() }
+    }
+
+    private fun carregar() {
+        fila.execute {
+            val primeira = montar()
+            responder { aoMudar(primeira) }
+            var lista = primeira
+            val faltam = lista.filter { it.logotipo == null && it.desenhoAutomatico == null }
+            if (faltam.isEmpty()) return@execute
+
+            val urgentes = primeiros().toSet()
+            val (antes, depois) = faltam.partition { it.chave in urgentes }
+            for (parte in listOf(antes, depois)) {
+                if (parte.isEmpty()) continue
+                val prontos = HashMap<String, Logotipo>()
+                for (app in parte) {
+                    if (encerrado) return@execute
+                    logotipo(app)?.let { prontos[app.chave] = it }
+                }
+                val nova = lista.map { app -> prontos[app.chave]?.let { app.com(it) } ?: app }
+                lista = nova
+                responder { aoMudar(nova) }
+            }
+            conversor.guardarMesa()
+        }
+    }
+
+    private fun logotipo(app: App): Logotipo? =
+        imagens(app, listOf(noInicio, naLista))?.let { Logotipo(it[0], it[1]) }
+
+    private fun imagens(app: App, lados: List<Int>): List<Bitmap>? {
+        conversor.guardadas(app.chave, app.atualizadoEm, lados)?.let { return it }
+        return try {
+            original(app.info)?.let { conversor.converter(it, app.chave, app.atualizadoEm, lados) }
+        } catch (e: RuntimeException) {
+            null
+        }
+    }
+
+    /**
+     * Pede a maior resolução que o aplicativo tiver. Sem isso, o Android entrega a da
+     * tela do celular, já reduzida, e às vezes a versão modificada pelo fabricante.
+     */
+    private fun original(info: LauncherActivityInfo): Drawable? = try {
+        info.getIcon(DisplayMetrics.DENSITY_XXXHIGH)
+    } catch (e: RuntimeException) {
+        info.getIcon(0)
+    }
+
+    /** Os aplicativos com os ícones que já estão prontos. Os que faltam vêm sem logotipo. */
     private fun montar(): List<App> {
         val encontrados = usuarios.userProfiles.flatMap { usuario ->
             try {
@@ -85,17 +156,13 @@ class Catalogo(private val context: Context, private val aoMudar: (List<App>) ->
         val arquivos = HashSet<String>()
         val apps = encontrados.map { info ->
             val chave = chave(info.componentName, info.user)
-            val arquivo = conversor.nomeDoArquivo(chave, atualizadoEm(info))
-            arquivos.add(arquivo)
-            val imagem = try {
-                conversor.obter(arquivo) { info.getIcon(0) }
-            } catch (e: RuntimeException) {
-                null
-            }
+            val data = atualizadoEm(info)
+            for (lado in intArrayOf(noInicio, naLista, naPrevia)) arquivos.add(conversor.nomeDoArquivo(chave, data, lado))
+            val logotipo = conversor.guardadas(chave, data, listOf(noInicio, naLista))?.let { Logotipo(it[0], it[1]) }
             val deFabrica = info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
             App(
-                chave, info.label.toString(), info.componentName, info.user,
-                imagem, automaticos[chave], podeExcluir = !deFabrica
+                chave, info.label.toString(), info.componentName, info.user, logotipo,
+                automaticos[chave], podeExcluir = !deFabrica, info = info, atualizadoEm = data
             )
         }
         conversor.limpar(arquivos)

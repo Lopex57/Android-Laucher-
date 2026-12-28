@@ -1,6 +1,6 @@
 # Documentação do Início
 
-Referente à versão 1.4.
+Referente à versão 1.4.1.
 
 ## Sumário
 
@@ -111,15 +111,20 @@ sequenceDiagram
     C->>A: registra aviso de mudanças
     C->>A: pede a lista (segunda linha de execução)
     A-->>C: aplicativos
-    loop cada aplicativo
-        C->>V: obter(ícone)
-        V-->>C: imagem pronta, do arquivo ou convertida agora
-    end
+    C->>V: imagens já guardadas
     C-->>M: receberApps(lista), na linha principal
     M->>M: desenha favoritos e lista
+    opt faltam ícones: primeira abertura ou aplicativo novo
+        C->>V: converte os favoritos
+        C-->>M: receberApps(lista)
+        C->>V: converte os outros
+        C-->>M: receberApps(lista)
+    end
 ```
 
 Quando algo é instalado, atualizado ou removido, o Android avisa o `Catalogo`. Ele espera 400 milésimos de segundo, para juntar avisos seguidos, e refaz a lista uma vez.
+
+A lista nunca espera pelos ícones. Na primeira abertura depois de instalar ou atualizar o launcher, os nomes aparecem logo e os ícones entram em seguida. Nas outras, tudo já vem do arquivo.
 
 ## Arquivo por arquivo
 
@@ -169,11 +174,15 @@ Também descobre qual aplicativo faz cada função neste celular, por exemplo, q
 
 ### `Conversor.kt`
 
-Converte os ícones e guarda o resultado. Explicado em [Padronização dos ícones](#padronização-dos-ícones).
+Desenha cada ícone em uma mesa grande, chama as contas de `Traco.kt` e `Enquadramento.kt` e guarda o resultado. Explicado em [Padronização dos ícones](#padronização-dos-ícones).
 
 ### `Traco.kt`
 
-Contém `tracoBranco`, a função que separa o símbolo do fundo. Trabalha só com listas de números, sem depender do Android, e por isso pode ser testada em qualquer computador.
+Separa o símbolo do fundo. Há uma função para cada tipo de ícone: `deUmaCor`, `dasCamadas`, `daImagem`, `doIconeAntigo` e `inteiro`. Trabalha só com listas de números, sem depender do Android, e por isso pode ser testada em qualquer computador.
+
+### `Enquadramento.kt`
+
+Mede o símbolo, garante que ele caiba inteiro e o reduz para os pontos exatos da tela. Também só faz contas.
 
 ### `Gaveta.kt`
 
@@ -217,38 +226,66 @@ O código usa a primeira opção disponível:
 2. o desenho automático, se for um dos 13 tipos conhecidos;
 3. o ícone convertido.
 
+### Do ícone original à tela
+
+1. **Origem.** O ícone é pedido ao Android na maior resolução que o aplicativo tiver.
+2. **Mesa.** Ele é desenhado inteiro, sem recorte, em 432 por 432 pontos. É o tamanho máximo de uma camada: 108 dp com 4 pontos por dp.
+3. **Símbolo.** O fundo é retirado e sobra o símbolo, em branco.
+4. **Medida.** O código acha os limites de tudo o que é visível e escolhe um quadro em que isso caiba com folga.
+5. **Redução.** A imagem é reduzida para os pontos exatos de cada lugar em que aparece.
+
+### Por que nada sai cortado
+
+- As camadas de um ícone têm 108 dp de lado, e normalmente só os 72 do meio aparecem. Aqui a camada inteira é desenhada e medida, e nada é recortado antes disso.
+- O símbolo ocupa no máximo 82% da imagem. Se for maior, o quadro cresce até ele caber. Os que já cabiam continuam do mesmo tamanho.
+- Se o desenho encosta na beirada da camada, ele continua para fora dela. Nesse caso, aparece o ícone inteiro, com os 72 dp visíveis e os cantos arredondados.
+- Nas telas, nenhuma linha usa margem negativa. O Android corta o que passa da borda da linha, e até a 1.4 os ícones ficavam 4 dp para fora dela.
+
+### Por que sai nítido
+
+- **Um tamanho para cada lugar.** A lista usa 30 dp, o início 32 dp e a prévia da troca de ícone 88 dp. Cada um tem a sua imagem, com os pontos exatos, e a tela não precisa esticar nem encolher nada.
+- **Medidas em um lugar só.** Elas ficam em `res/values/medidas.xml`, e as telas e o conversor leem dali. O Android arredonda as duas do mesmo jeito.
+- **Média por área.** Cada ponto da tela é a média exata do pedaço da mesa que ele cobre. O filtro comum olha só quatro pontos.
+- **Encaixe.** O lado maior do símbolo ocupa um número inteiro de pontos, e as bordas de cima e da esquerda caem na divisa entre dois. As linhas retas ficam firmes.
+- **Contorno refeito.** Se o aplicativo só traz uma imagem pequena, o contorno que ficaria borrado ao ampliar é refeito. Os tons lisos não mudam.
+
 ### Como a conversão decide
 
 ```mermaid
 flowchart TD
     A[Ícone original] --> B{Android 13+ e traz<br>versão de uma cor?}
-    B -- sim --> C[Pinta de branco]
+    B -- sim --> C[Símbolo branco]
     B -- não --> D{Tem camadas separadas<br>de fundo e símbolo?}
-    D -- sim --> E{Há um símbolo claro?}
-    E -- sim --> F[Símbolo branco,<br>fundo transparente]
-    E -- não --> G[Tons de cinza,<br>cantos arredondados]
-    D -- não --> G
+    D -- sim --> E{Há um símbolo solto<br>na camada da frente?}
+    E -- sim --> C
+    E -- não --> F{A volta do ícone<br>é lisa?}
+    D -- não --> F
+    F -- sim --> C
+    F -- não --> G[Ícone inteiro,<br>em tons de cinza]
 ```
 
 ### Como o símbolo é separado
 
-`tracoBranco` recebe duas imagens do mesmo tamanho: o fundo sozinho e o ícone completo.
+O ícone completo é comparado com o fundo, ponto a ponto. O fundo é a camada de trás ou, em ícones de uma imagem só, a cor lisa ou em degradê que explica a volta do ícone.
 
-1. Compara os dois, ponto a ponto. A diferença é a maior entre vermelho, verde e azul, de 0 a 255.
-2. Diferenças abaixo de 20 são ignoradas.
-3. Se os pontos diferentes cobrirem menos de 2% ou mais de 60% da imagem, não há símbolo claro e a função devolve nulo.
-4. Os 30% mais diferentes ficam totalmente brancos. Os demais ficam proporcionalmente transparentes, e assim os detalhes são preservados.
+1. A diferença é a maior entre vermelho, verde e azul, de 0 a 255. Abaixo de 20, é ignorada.
+2. Os 30% mais diferentes ficam totalmente brancos. Os demais ficam proporcionalmente transparentes, e assim os detalhes são preservados.
+3. Diferenças menores que um oitavo da do símbolo são descartadas.
+4. A sombra em volta do símbolo é apagada. Ela é o próprio fundo, mais escuro em muitos graus, e na tela preta viraria um clarão. Uma parte escura do logotipo tem quase toda o mesmo tom, e por isso fica.
+5. Se o que sobra cobrir menos de 2,5% ou mais de 80% da área visível, não há símbolo claro.
+6. Em ícones de uma imagem só, nada do símbolo pode atravessar a volta. Se atravessar, aparece o ícone inteiro.
 
-Comparar com o fundo, e não com uma cor fixa, faz o método funcionar também com fundos em degradê.
+Quando a camada de trás tem um desenho além da cor, ele pode ser parte do logotipo. Por isso, a comparação passa a ser com a cor lisa em volta, e as duas partes aparecem.
 
 ### Arquivos guardados
 
 As imagens ficam em `icones`, dentro da pasta temporária do aplicativo. O nome tem esta forma:
 
 ```
-v3_<tamanho>_<chave>_<data da última atualização>.png
+v4_<tamanho>_<chave>_<data da última atualização>.png
 ```
 
+- Cada aplicativo tem dois arquivos, o da lista e o do início. O da prévia é criado na primeira vez em que a troca de ícone é aberta para ele.
 - Quando o aplicativo é atualizado, a data muda e o ícone é refeito.
 - Quando as regras de conversão mudam, é preciso aumentar o número depois do `v` em `nomeDoArquivo`. Sem isso, o celular continua mostrando as imagens antigas.
 - A cada recarga, os arquivos sem uso são apagados.
@@ -432,7 +469,8 @@ As cores dos desenhos do tempo estão em [Previsão do tempo](#cores). São as �
 
 - **Fonte:** Manrope, em um único arquivo com peso variável. O relógio usa peso 300, os textos 400 e os títulos 500.
 - **Desenhos:** vetores em uma área de 24 por 24, com linha de 1,6 e pontas arredondadas.
-- **Margem lateral:** 32 dp em todas as telas.
+- **Margem lateral:** 32 dp em todas as telas. As listas começam 4 dp antes, porque todo ícone tem uma borda vazia, e assim o traço fica alinhado com os textos.
+- **Tamanho dos ícones:** em `res/values/medidas.xml`.
 
 ## Desempenho
 
@@ -441,7 +479,8 @@ As cores dos desenhos do tempo estão em [Previsão do tempo](#cores). São as �
 - O relógio recebe o aviso de minuto do próprio Android, e só com a tela inicial visível.
 - A lista e os ícones ficam na memória depois da primeira carga.
 - Conversão, leitura de arquivos e consulta de aplicativos acontecem fora da linha principal.
-- A primeira abertura depois de instalar é a mais lenta, porque todos os ícones são convertidos.
+- Os ícones são convertidos uma vez só, na primeira abertura depois de instalar ou atualizar o launcher. A lista aparece antes, e os ícones entram em seguida.
+- As imagens dos ícones ocupam cerca de 6 MB de memória a cada 100 aplicativos, 28% menos que na 1.4.
 - O movimento entre o início e a lista só acontece com o dedo na tela e por uma fração de segundo depois.
 
 Parte da experiência não depende deste código. A tela de aplicativos recentes e as animações de abrir e fechar costumam pertencer ao launcher de fábrica, e o comportamento varia conforme a marca.
@@ -491,7 +530,7 @@ Para publicar em uma loja, crie uma chave própria e guarde-a em lugar seguro.
 ./gradlew test
 ```
 
-Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do arrasto, e `TempoTest`, da previsão. Eles usam JUnit, que não vai para o instalador.
+Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do arrasto, `TempoTest`, da previsão, `LogotipoTest`, da conversão dos ícones, e `TelasTest`, que confere se alguma tela voltou a cortar ou esticar um ícone. Eles usam JUnit, que não vai para o instalador.
 
 ### Nova versão
 
@@ -503,7 +542,9 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 
 ## Como fazer mudanças comuns
 
-**Mudar uma cor.** Edite `res/values/cores.xml`. A cor `texto` também é aplicada aos ícones convertidos; se ela mudar, aumente o número em `nomeDoArquivo`.
+**Mudar uma cor.** Edite `res/values/cores.xml`. Os ícones convertidos são sempre brancos e não acompanham a cor `texto`.
+
+**Mudar o tamanho dos ícones.** Edite `res/values/medidas.xml`. As telas e as imagens mudam juntas. O espaço vazio em volta do ícone também muda, então confira o alinhamento com os textos.
 
 **Adicionar um desenho.** Crie `res/drawable/desenho_nome.xml` copiando um existente e acrescente uma linha em `Desenho.kt`. Não mude o código dos desenhos que já existem, porque é ele que fica salvo.
 
@@ -520,6 +561,8 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 - Funciona só com o celular em pé.
 - Não aceita pastas, miniaplicativos nem papel de parede.
 - Não mostra avisos de mensagens não lidas.
+- Se o aplicativo só traz um ícone pequeno, o contorno sai firme, mas os detalhes que não existem na imagem original não têm como aparecer.
+- Fotos e ícones em que o desenho vai até a beirada aparecem inteiros, em tons de cinza, e não como símbolo branco.
 - Não permite reordenar os favoritos: um novo entra sempre no fim.
 - "Atualizar" abre a loja mesmo quando não há versão nova: o Android não informa isso a outros aplicativos.
 - O painel de atalhos e a tela de recentes pertencem ao sistema e não podem ser redesenhados.
@@ -535,13 +578,17 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 
 | Item | Situação |
 |---|---|
-| Compilação e assinatura das seis versões | Feito |
+| Compilação e assinatura das sete versões | Feito |
+| Contas dos logotipos | 22 testes automáticos, um deles com 60 formas sorteadas em três tamanhos, conferindo que nenhum pedaço se perde |
+| Telas que cortam ou esticam ícones | 4 testes automáticos |
+| Conversão de logotipos reais | Código do instalador testado em computador, com um Android simulado: 301 logotipos em cinco formatos de ícone. Nenhum dos 1.505 saiu cortado |
+| Carregamento da lista e dos ícones | Código do instalador testado em computador, com um Android simulado, em 7 situações |
+| Logotipos da 1.4.1 em celular | Ainda não confirmados |
 | Contas do arrasto | 26 testes automáticos, um deles com 3.000 sequências sorteadas |
 | Arrasto ligado às telas | Código do instalador testado em computador, com um Android simulado, em 21 situações |
 | Arrasto da 1.3.1 em celular | Ainda não confirmado |
 | Correção dos recentes | Causa encontrada no código do Android. Ainda não confirmada em celular |
 | Regra da busca | Testada em computador, com cinco nomes |
-| Separação do símbolo | Testada em computador, com quatro ícones de teste |
 | Tela inicial da 1.1 | Aberta em um celular real |
 | Tela inicial da 1.2 | Ainda não confirmada em celular |
 | Arrasto da 1.3 | Usado em um celular real: funcionava, mas aos saltos. Refeito na 1.3.1 |
@@ -556,6 +603,16 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 Os testes automáticos estão em `app/src/test`. Os demais testes de computador foram feitos à parte.
 
 ## Histórico de versões
+
+### 1.4.1
+
+- Logotipos sempre inteiros: o símbolo é medido e cabe com folga
+- Corte de 4 dp no lado esquerdo dos ícones corrigido. Ele também atingia 8 dos 24 desenhos do launcher, como telefone e música
+- Uma imagem no tamanho exato para cada tela, e prévia da troca de ícone sem borrão
+- Ícones pedidos na maior resolução que o aplicativo tiver
+- Ícones antigos e com fundo próprio viram símbolo branco sempre que possível
+- Clarão da sombra e círculo fraco em volta de alguns ícones removidos
+- A lista aparece antes dos ícones na primeira abertura
 
 ### 1.4
 

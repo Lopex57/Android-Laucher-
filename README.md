@@ -5,7 +5,7 @@ Launcher minimalista para Android, feito para reduzir distração. Substitui a t
 - Android 8.0 ou mais novo
 - Kotlin, sem nenhuma biblioteca externa
 - Internet só para a previsão, no [Open-Meteo](https://open-meteo.com), com a cidade que você digita. Sem acesso à localização, contatos ou arquivos
-- Instalador com cerca de 240 KB
+- Instalador com cerca de 255 KB
 
 Para os detalhes de cada parte, veja a [documentação completa](docs/DOCUMENTACAO.md).
 
@@ -44,6 +44,7 @@ flowchart LR
     A[Android<br>aplicativos instalados] --> B[Catalogo]
     B --> C[Conversor]
     C --> D[Traco]
+    D --> K[Enquadramento]
     C --> E[(Ícones prontos<br>em arquivo)]
     B --> F[MainActivity<br>quatro telas]
     G[(Preferencias)] <--> F
@@ -54,8 +55,8 @@ flowchart LR
 ```
 
 1. **`Catalogo`** pede ao Android a lista de aplicativos, fora da linha principal, para não travar a tela.
-2. **`Conversor`** transforma cada ícone em uma versão de uma cor só e guarda o resultado em arquivo. Cada ícone é convertido uma vez por versão do aplicativo.
-3. **`Traco`** cuida do caso mais difícil: separar o símbolo do fundo quando o aplicativo não traz um desenho de uma cor.
+2. **`Conversor`** transforma cada ícone em uma versão de uma cor só, no tamanho exato de cada tela, e guarda o resultado em arquivo. Cada ícone é convertido uma vez por versão do aplicativo.
+3. **`Traco`** separa o símbolo do fundo quando o aplicativo não traz um desenho de uma cor, e **`Enquadramento`** garante que ele apareça inteiro e nítido.
 4. **`MainActivity`** recebe a lista pronta e desenha as telas.
 5. **`Preferencias`** guarda os favoritos e os ícones trocados.
 6. **`Gaveta`** faz as contas do arrasto entre o início e a lista, e **`Transicao`** as aplica na tela.
@@ -76,6 +77,7 @@ app/src/main/
 │   ├── Catalogo.kt                lista de aplicativos instalados
 │   ├── Conversor.kt               padronização dos ícones
 │   ├── Traco.kt                   separa o símbolo do fundo
+│   ├── Enquadramento.kt           mede, enquadra e reduz o símbolo
 │   ├── Gaveta.kt                  contas do arrasto
 │   ├── Transicao.kt               leva o arrasto para a tela
 │   ├── Recentes.kt                ajuda com os aplicativos recentes
@@ -87,7 +89,7 @@ app/src/main/
 │   ├── Preferencias.kt            o que fica salvo
 │   └── Modelo.kt                  dados de um aplicativo e regras da busca
 └── res/                           telas, cores, textos e desenhos
-app/src/test/                      testes do arrasto e da previsão
+app/src/test/                      testes do arrasto, da previsão, dos logotipos e das telas
 docs/                              documentação
 instaladores/                      um instalador por versão
 ```
@@ -108,6 +110,7 @@ O arquivo sai em `app/build/outputs/apk/debug`. Para rodar os testes, use `./gra
 
 | Versão | O que mudou |
 |---|---|
+| 1.4.1 | Logotipos sempre inteiros e nítidos, sem corte nas listas e sem borrão na troca de ícone |
 | 1.4 | Previsão do tempo ao lado do relógio, próximos cinco dias e escolha da cidade |
 | 1.3.1 | A tela acompanha o dedo ao abrir e fechar a lista, e correção nos aplicativos recentes |
 | 1.3 | Barrinha de opções ao segurar, arrastar para abrir os aplicativos, início sem busca e fundo preto |
