@@ -1,7 +1,6 @@
 package com.lopex57.inicio
 
 import kotlin.math.abs
-import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 
@@ -43,10 +42,11 @@ class Gaveta(
         private set
 
     val parada: Boolean
-        get() = !noDedo && mola == null
+        get() = !noDedo && !assentando
 
-    private var mola: Mola? = null
-    private var inicioDaMola = 0L
+    private val mola = Mola(precisao = 0.5f)
+    private var assentando = false
+    private var ultimoQuadro = 0L
 
     private var esperando = false
     private var noDedo = false
@@ -72,11 +72,11 @@ class Gaveta(
         devolveAte = 0L
         sobra = 0f
         // Quase no lugar, a tela termina na hora e o toque vale para o que está embaixo dele.
-        if (mola != null && abs(destino() - abertura) <= folga) encaixar(aberta)
-        agarrada = mola != null
+        if (assentando && abs(destino() - abertura) <= folga) encaixar(aberta)
+        agarrada = assentando
         noDedo = agarrada
         esperando = !agarrada
-        mola = null
+        assentando = false
         return agarrada
     }
 
@@ -144,7 +144,7 @@ class Gaveta(
 
     /** Vai até uma das telas sem o dedo, como no botão de voltar. */
     fun irPara(aberta: Boolean, agora: Long) {
-        val embalo = mola?.velocidade(segundos(agora)) ?: 0f
+        val embalo = if (assentando) mola.velocidade else 0f
         esperando = false
         noDedo = false
         assentar(aberta, embalo, agora)
@@ -155,16 +155,19 @@ class Gaveta(
         this.aberta = aberta
         esperando = false
         noDedo = false
-        mola = null
+        assentando = false
         abertura = destino()
     }
 
     /** Avança o movimento até este instante. */
     fun quadro(agora: Long) {
-        val mola = mola ?: return
-        val tempo = segundos(agora)
-        abertura = mola.posicao(tempo).coerceIn(0f, curso)
-        if (mola.chegou(tempo)) encaixar(aberta)
+        if (!assentando) return
+        val faltava = mola.x - mola.destino
+        mola.passar(max(0L, agora - ultimoQuadro) / 1e9f)
+        ultimoQuadro = agora
+        abertura = mola.x.coerceIn(0f, curso)
+        // Chegou, ou passou do destino por ter vindo rápido demais.
+        if (mola.parada || (mola.x - mola.destino) * faltava <= 0) encaixar(aberta)
     }
 
     private fun arrastar(desceu: Float, agora: Long) {
@@ -189,43 +192,19 @@ class Gaveta(
 
     private fun assentar(aberta: Boolean, velocidade: Float, agora: Long) {
         this.aberta = aberta
-        inicioDaMola = agora
-        mola = if (abertura == destino()) null else Mola(abertura, destino(), velocidade)
+        ultimoQuadro = agora
+        assentando = abertura != destino()
+        mola.encaixar(abertura)
+        mola.ir(destino(), TEMPO, velocidade = velocidade)
     }
 
     private fun destino(): Float = if (aberta) curso else 0f
 
-    private fun segundos(agora: Long): Float = max(0L, agora - inicioDaMola) / 1e9f
-
     private companion object {
         /** O launcher do Android usa a mesma espera quando um gesto passa de uma tela para outra. */
         const val PAUSA = 200_000_000L
-    }
-}
 
-/**
- * Uma mola que chega ao destino sem balançar. A posição sai de uma fórmula do
- * tempo, então o movimento é o mesmo em telas de 60 ou de 144 quadros por segundo.
- */
-private class Mola(partida: Float, private val destino: Float, velocidade: Float) {
-    private val distancia = partida - destino
-    private val ritmo = velocidade + RAPIDEZ * distancia
-
-    fun posicao(tempo: Float): Float = destino + falta(tempo)
-
-    fun velocidade(tempo: Float): Float =
-        (ritmo - RAPIDEZ * (distancia + ritmo * tempo)) * exp(-RAPIDEZ * tempo)
-
-    /** Chegou, ou passou do destino por ter vindo rápido demais. */
-    fun chegou(tempo: Float): Boolean {
-        val falta = falta(tempo)
-        return falta * distancia <= 0 || (abs(falta) < 0.5f && abs(velocidade(tempo)) < 30f)
-    }
-
-    private fun falta(tempo: Float): Float = (distancia + ritmo * tempo) * exp(-RAPIDEZ * tempo)
-
-    private companion object {
-        /** Quanto maior, mais rápido. Com 22, quase tudo acontece em um quarto de segundo. */
-        const val RAPIDEZ = 22f
+        /** Quanto menor, mais rápido a tela termina o movimento, em segundos. */
+        const val TEMPO = 0.286f
     }
 }

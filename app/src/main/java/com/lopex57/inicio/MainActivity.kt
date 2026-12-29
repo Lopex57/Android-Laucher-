@@ -1,6 +1,7 @@
 package com.lopex57.inicio
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
@@ -19,14 +20,17 @@ import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.text.format.DateFormat
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.BaseAdapter
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.GridView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -48,18 +52,25 @@ class MainActivity : Activity() {
     private lateinit var clima: Clima
     private lateinit var opcoes: Opcoes
     private lateinit var formulario: Formulario
+    private lateinit var fileira: Fileira
+    private lateinit var ordem: Ordem
+    private lateinit var letras: Letras
+    private lateinit var aperto: Aperto
     private val recado = Recado()
     private lateinit var letraFina: Typeface
     private lateinit var letra: Typeface
     private lateinit var letraMedia: Typeface
+    private lateinit var letraForte: Typeface
 
     private lateinit var campo: EditText
     private lateinit var hora: TextView
     private lateinit var data: TextView
     private lateinit var espaco: View
-    private lateinit var areaDosFavoritos: LinearLayout
     private lateinit var previa: ImageView
     private lateinit var lista: ListView
+    private lateinit var achados: ListView
+    private lateinit var limpar: View
+    private lateinit var faixa: View
     private lateinit var tempoIcone: ImageView
     private lateinit var tempoAgora: TextView
     private lateinit var tempoMaxima: TextView
@@ -76,7 +87,11 @@ class MainActivity : Activity() {
     private var cidades: List<Cidade> = emptyList()
     private val atraso = Handler(Looper.getMainLooper())
     private var todos: List<App> = emptyList()
+
+    /** Os resultados da busca, do pior para o melhor, que fica embaixo, junto do campo. */
     private var filtrados: List<App> = emptyList()
+    private var buscando = false
+    private var tecladoAberto = false
     private var arrumacao = Arrumacao(emptyList(), emptyList())
 
     /** O código da pasta que está aberta no início, no lugar dos itens dele. */
@@ -88,9 +103,18 @@ class MainActivity : Activity() {
     private var desenhoEscolhido: Desenho? = null
     private var logotipoGrande: Bitmap? = null
 
-    private val listaDeApps = ListaDeApps()
+    private val listaDeApps = ListaDeApps { todos }
+    private val listaDeAchados = ListaDeApps(resultados = true) { filtrados }
     private val gradeDeDesenhos = GradeDeDesenhos()
     private val listaDeCidades = ListaDeCidades()
+
+    /** De 0, com a lista completa, a 1, com os resultados da busca. */
+    private val troca = Mola()
+    private val movimentoDaBusca = Movimento { pintarBusca() }
+
+    /** O início termina de chegar quando você volta de um aplicativo. */
+    private val chegada = Mola(1f)
+    private val movimentoDaChegada = Movimento { pintarChegada() }
 
     /** O Android avisa a cada minuto, e só enquanto a tela inicial está visível. */
     private val relogio = object : BroadcastReceiver() {
@@ -109,6 +133,7 @@ class MainActivity : Activity() {
         letraFina = carregarLetra(300)
         letra = carregarLetra(400)
         letraMedia = carregarLetra(500)
+        letraForte = carregarLetra(700)
 
         setContentView(R.layout.tela)
         aplicarLetra(findViewById<View>(R.id.raiz))
@@ -120,6 +145,7 @@ class MainActivity : Activity() {
         prepararTransicao()
         prepararTroca()
         prepararPastas()
+        prepararToques()
 
         catalogo = Catalogo(
             applicationContext,
@@ -127,6 +153,20 @@ class MainActivity : Activity() {
             aoMudar = { apps -> receberApps(apps) }
         )
         catalogo.iniciar()
+    }
+
+    /** Só quando a tela esteve escondida: na primeira vez não há de onde chegar. */
+    override fun onRestart() {
+        super.onRestart()
+        chegada.encaixar(0f)
+        movimentoDaChegada.ir(chegada, 1f, 0.42f)
+        pintarChegada()
+    }
+
+    private fun pintarChegada() {
+        val inicio = findViewById<View>(R.id.inicio)
+        inicio.scaleX = 0.94f + 0.06f * chegada.x
+        inicio.scaleY = inicio.scaleX
     }
 
     override fun onStart() {
@@ -145,7 +185,8 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         unregisterReceiver(relogio)
-        opcoes.fechar()
+        aperto.esquecer()
+        opcoes.fechar(comMovimento = false)
         recado.esconder()
         fecharDias()
         fecharPasta(comMovimento = false)
@@ -185,13 +226,16 @@ class MainActivity : Activity() {
     private fun prepararInicio() {
         hora = findViewById<TextView>(R.id.hora)
         data = findViewById<TextView>(R.id.data)
-        areaDosFavoritos = findViewById<LinearLayout>(R.id.favoritos)
-        areaDosFavoritos.forceHasOverlappingRendering(false)
+        val cabecalho = findViewById<View>(R.id.cabecalho)
+        fileira = Fileira(
+            findViewById<FrameLayout>(R.id.favoritos),
+            inflar = { inflar(R.layout.item_favorito, findViewById<ViewGroup>(R.id.favoritos)) },
+            aoEscurecer = { cabecalho.alpha = it }
+        )
         espaco = findViewById<View>(R.id.espaco)
         espaco.setOnClickListener { fecharPasta() }
         espaco.isClickable = false
         hora.typeface = letraFina
-        hora.fontFeatureSettings = "tnum"
         hora.setOnLongClickListener {
             transicao.desistir()
             recentes.explicar()
@@ -311,8 +355,7 @@ class MainActivity : Activity() {
         tempoDias.visibility = View.VISIBLE
         ajustarAltura()
         val inicio = findViewById<View>(R.id.inicio)
-        val daLista = (0 until areaDosFavoritos.childCount).sumOf { areaDosFavoritos.getChildAt(it).layoutParams.height }
-        val ocupado = inicio.paddingTop + findViewById<View>(R.id.cabecalho).height + daLista +
+        val ocupado = inicio.paddingTop + findViewById<View>(R.id.cabecalho).height + fileira.total +
             avisosAMostra() * dp(48) + inicio.paddingBottom
         val rodape = dp(20 + 8 + 48)
         linhasQueCabem = if (inicio.height == 0) 5 else ((inicio.height - ocupado - rodape) / dp(44)).coerceIn(0, 5)
@@ -449,7 +492,7 @@ class MainActivity : Activity() {
     // ---------- Itens do início e pastas ----------
 
     private fun prepararPastas() {
-        opcoes = Opcoes(findViewById<View>(R.id.opcoes)) { layout, pai -> inflar(layout, pai) }
+        opcoes = Opcoes(findViewById<Camada>(R.id.opcoes)) { layout, pai -> inflar(layout, pai) }
         formulario = Formulario(
             findViewById<View>(R.id.pasta),
             inflar = { layout, pai -> inflar(layout, pai) },
@@ -475,89 +518,106 @@ class MainActivity : Activity() {
             preferencias.arrumacao = arrumacao
         }
         montarInicio()
+        listaDeApps.notifyDataSetChanged()
+        letras.receber(todos.map { it.nomeDeBusca })
         filtrar()
         if (sobreposta == Tela.PASTA) formulario.receber(todos)
     }
 
-    /** Os itens do início ou, com uma pasta aberta, os aplicativos dela no mesmo lugar. */
-    private fun montarInicio() {
-        areaDosFavoritos.removeAllViews()
-        val pasta = pastaAberta?.let { arrumacao.pasta(it) }
-        pastaAberta = pasta?.codigo
-        espaco.isClickable = pasta != null
-        findViewById<View>(R.id.avisos).visibility = if (pasta != null) View.GONE else View.VISIBLE
-        if (todos.isEmpty()) return
+    /**
+     * Os itens do início ou, com uma pasta aberta, os aplicativos dela no mesmo lugar.
+     *
+     * @param pasta a que está abrindo ou fechando agora, para os itens saírem dela
+     */
+    private fun montarInicio(comMovimento: Boolean = false, pasta: String? = null) {
+        // Com um item no dedo, espera ele ser solto.
+        if (fileira.arrastando) return
+        val aberta = pastaAberta?.let { arrumacao.pasta(it) }
+        pastaAberta = aberta?.codigo
+        espaco.isClickable = aberta != null
+        val avisos = findViewById<View>(R.id.avisos)
+        val avisosAntes = if (avisos.visibility == View.VISIBLE) quantosAvisos() else 0
+        avisos.visibility = if (aberta != null) View.GONE else View.VISIBLE
 
         val porChave = todos.associateBy { it.chave }
-        if (pasta != null) {
-            porCabecalho(pasta)
-            for (chave in pasta.apps) porChave[chave]?.let { porAplicativo(it) }
-            if (!pasta.cheia) porAdicionar(pasta)
-        } else {
-            for (item in arrumacao.itens) {
-                val outra = arrumacao.pasta(item)
-                if (outra != null) porPasta(outra) else porChave[item]?.let { porAplicativo(it) }
+        val itens = when {
+            todos.isEmpty() -> emptyList()
+            aberta != null -> listOf(itemDoCabecalho(aberta)) +
+                aberta.apps.mapNotNull { porChave[it] }.map { itemDoAplicativo(it) } +
+                listOfNotNull(if (aberta.cheia) null else itemDeAdicionar(aberta))
+            else -> arrumacao.itens.mapNotNull { chave ->
+                arrumacao.pasta(chave)?.let { itemDaPasta(it) } ?: porChave[chave]?.let { itemDoAplicativo(it) }
             }
         }
-        ajustarAltura()
+        fileira.altura = alturaDasLinhas(itens.size)
+        fileira.mostrar(itens, comMovimento, pasta, abre = aberta != null, desceu = (avisosAntes - avisosAMostra()) * dp(48))
     }
 
-    private fun porAplicativo(app: App) {
-        val linha = novaLinha()
-        preencherLinha(linha, app, app.logotipo?.noInicio)
-        linha.setOnClickListener { abrir(app, it) }
-        linha.setOnLongClickListener { abrirOpcoes(app, it); true }
-    }
+    private fun itemDoAplicativo(app: App) = Item(
+        app.chave,
+        preencher = { preencherLinha(it, app, app.logotipo?.noInicio) },
+        tocar = { abrir(app, it) },
+        segurar = { abrirOpcoes(app, it) }
+    )
 
-    private fun porPasta(pasta: Pasta) {
-        val linha = novaLinha()
-        linha.findViewById<TextView>(R.id.nome).text = pasta.nome
+    private fun itemDaPasta(pasta: Pasta) = Item(
+        pasta.codigo,
+        preencher = { preencherPasta(it, pasta) },
+        tocar = { abrirPasta(pasta) },
+        segurar = { abrirOpcoes(pasta, it) }
+    )
+
+    /** Tem a chave da pasta, para a linha dela subir e virar o cabeçalho. */
+    private fun itemDoCabecalho(pasta: Pasta) = Item(
+        pasta.codigo,
+        papel = 1,
+        preencher = { linha ->
+            escreverNome(linha, pasta.nome, letraMedia)
+            linha.findViewById<ImageView>(R.id.icone).setImageResource(R.drawable.ic_voltar)
+            linha.contentDescription = getString(R.string.fechar_pasta, pasta.nome)
+        },
+        tocar = { fecharPasta() }
+    )
+
+    private fun itemDeAdicionar(pasta: Pasta) = Item(
+        ADICIONAR,
+        preencher = { linha ->
+            escreverNome(linha, getString(R.string.adicionar), letra)
+            linha.findViewById<TextView>(R.id.nome).setTextColor(getColor(R.color.texto_suave))
+            val icone = linha.findViewById<ImageView>(R.id.icone)
+            icone.setImageResource(R.drawable.ic_mais)
+            icone.alpha = 0.68f
+        },
+        tocar = { abrirFormulario(arrumacao.pasta(pasta.codigo) ?: pasta, null) }
+    )
+
+    private fun preencherPasta(linha: View, pasta: Pasta) {
+        escreverNome(linha, pasta.nome, letra)
         linha.findViewById<ImageView>(R.id.icone).setImageResource(iconeDaPasta(pasta))
         linha.contentDescription = getString(R.string.uma_pasta, pasta.nome)
-        linha.setOnClickListener { abrirPasta(pasta) }
-        linha.setOnLongClickListener { abrirOpcoes(pasta, it); true }
     }
 
-    private fun porCabecalho(pasta: Pasta) {
-        val linha = novaLinha()
+    private fun escreverNome(linha: View, texto: String, com: Typeface) {
         val nome = linha.findViewById<TextView>(R.id.nome)
-        nome.text = pasta.nome
-        nome.typeface = letraMedia
-        linha.findViewById<ImageView>(R.id.icone).setImageResource(R.drawable.ic_voltar)
-        linha.contentDescription = getString(R.string.fechar_pasta, pasta.nome)
-        linha.setOnClickListener { fecharPasta() }
+        nome.text = texto
+        nome.typeface = com
     }
-
-    private fun porAdicionar(pasta: Pasta) {
-        val linha = novaLinha()
-        val nome = linha.findViewById<TextView>(R.id.nome)
-        nome.setText(R.string.adicionar)
-        nome.setTextColor(getColor(R.color.texto_suave))
-        val icone = linha.findViewById<ImageView>(R.id.icone)
-        icone.setImageResource(R.drawable.ic_mais)
-        icone.alpha = 0.68f
-        linha.setOnClickListener { abrirFormulario(pasta, null) }
-    }
-
-    private fun novaLinha(): View =
-        inflar(R.layout.item_favorito, areaDosFavoritos).also { areaDosFavoritos.addView(it) }
 
     /** Em telas baixas as linhas encolhem, para caber uma pasta cheia ou os próximos dias. */
-    private fun ajustarAltura() {
+    private fun alturaDasLinhas(quantas: Int): Int {
         val dosDias = if (tempoDias.visibility == View.VISIBLE) UM_DIA else 0
-        val livre = resources.configuration.screenHeightDp - 48 * avisosAMostra() - dosDias
-        val altura = dp(alturaDaLinha(livre, areaDosFavoritos.childCount))
-        for (i in 0 until areaDosFavoritos.childCount) {
-            val linha = areaDosFavoritos.getChildAt(i)
-            if (linha.layoutParams.height == altura) continue
-            linha.layoutParams.height = altura
-            linha.requestLayout()
-        }
+        return dp(alturaDaLinha(resources.configuration.screenHeightDp - 48 * avisosAMostra() - dosDias, quantas))
+    }
+
+    private fun ajustarAltura() {
+        fileira.altura = alturaDasLinhas(fileira.quantos)
     }
 
     /** Com uma pasta aberta, eles dão lugar aos aplicativos dela. */
     private fun avisosAMostra(): Int =
-        if (pastaAberta != null) 0 else AVISOS.count { findViewById<View>(it).visibility == View.VISIBLE }
+        if (pastaAberta != null) 0 else quantosAvisos()
+
+    private fun quantosAvisos(): Int = AVISOS.count { findViewById<View>(it).visibility == View.VISIBLE }
 
     private fun iconeDaPasta(pasta: Pasta): Int =
         preferencias.desenho(pasta.codigo)?.recurso ?: R.drawable.ic_pasta
@@ -566,22 +626,15 @@ class MainActivity : Activity() {
         fecharDias()
         recado.esconder()
         pastaAberta = pasta.codigo
-        montarInicio()
-        surgir(areaDosFavoritos)
+        montarInicio(comMovimento = true, pasta = pasta.codigo)
     }
 
     /** Devolve verdadeiro se havia uma pasta aberta. */
     private fun fecharPasta(comMovimento: Boolean = true): Boolean {
-        if (pastaAberta == null) return false
+        val aberta = pastaAberta ?: return false
         pastaAberta = null
-        montarInicio()
-        if (comMovimento) surgir(areaDosFavoritos)
+        montarInicio(comMovimento, pasta = aberta)
         return true
-    }
-
-    private fun surgir(vista: View) {
-        vista.alpha = 0f
-        vista.animate().alpha(1f).setDuration(160)
     }
 
     /** Sem os aplicativos que já foram desinstalados, para não ocuparem lugar. */
@@ -591,7 +644,7 @@ class MainActivity : Activity() {
         recado.esconder()
         arrumacao = nova
         preferencias.arrumacao = nova
-        montarInicio()
+        montarInicio(comMovimento = tela == Tela.INICIO)
     }
 
     /** Guarda e conta o que mudou, com a chance de voltar atrás. */
@@ -645,43 +698,105 @@ class MainActivity : Activity() {
 
     private fun prepararBusca() {
         campo = findViewById<EditText>(R.id.campo)
-        findViewById<View>(R.id.busca_voltar).setOnClickListener { mostrar(Tela.INICIO) }
+        limpar = findViewById<View>(R.id.limpar)
+        limpar.setOnClickListener { fecharBusca() }
         campo.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) = filtrar()
         })
-        // A tecla de confirmar do teclado abre o primeiro resultado.
+        // A tecla de confirmar do teclado abre o melhor resultado, que é o de baixo.
         campo.setOnEditorActionListener { vista, _, _ ->
-            if (campo.text.isNotBlank()) filtrados.firstOrNull()?.let { abrir(it, vista) }
+            filtrados.lastOrNull()?.let { abrir(it, achados.getChildAt(achados.childCount - 1) ?: vista) }
             true
         }
+
         lista = findViewById<ListView>(R.id.lista)
+        val titulo = inflar(R.layout.titulo_da_lista, lista)
+        (titulo as TextView).typeface = letraMedia
+        lista.addHeaderView(titulo, null, false)
         lista.adapter = listaDeApps
-        lista.setOnItemClickListener { _, linha, posicao, _ -> abrir(filtrados[posicao], linha) }
-        lista.setOnItemLongClickListener { _, linha, posicao, _ -> abrirOpcoes(filtrados[posicao], linha); true }
+        achados = findViewById<ListView>(R.id.achados)
+        achados.adapter = listaDeAchados
+        lista.setOnItemClickListener { _, linha, posicao, _ -> naLista(posicao)?.let { abrir(it, linha) } }
+        lista.setOnItemLongClickListener { _, linha, posicao, _ ->
+            naLista(posicao)?.let { abrirOpcoes(it, linha) }
+            true
+        }
+        achados.setOnItemClickListener { _, linha, posicao, _ -> abrir(filtrados[posicao], linha) }
+        achados.setOnItemLongClickListener { _, linha, posicao, _ -> abrirOpcoes(filtrados[posicao], linha); true }
+
+        faixa = findViewById<View>(R.id.letras)
+        val grande = findViewById<TextView>(R.id.letra_grande)
+        grande.typeface = letraFina
+        letras = Letras(
+            findViewById<LinearLayout>(R.id.letras), grande, lista, titulo,
+            novaLetra = { inflar(R.layout.item_letra, it) as TextView },
+            forte = letraForte, comum = letraMedia
+        )
     }
+
+    /** O título da lista também conta como posição. */
+    private fun naLista(posicao: Int): App? = todos.getOrNull(posicao - lista.headerViewsCount)
 
     private fun filtrar() {
         val texto = simplificar(campo.text.toString())
-        filtrados = if (texto.isEmpty()) todos else todos
+        filtrados = if (texto.isEmpty()) emptyList() else todos
             .map { it to notaDaBusca(it.nomeDeBusca, texto) }
             .filter { it.second >= 0 }
             .sortedBy { it.second }
             .map { it.first }
-        listaDeApps.notifyDataSetChanged()
+            .reversed()
+        listaDeAchados.notifyDataSetChanged()
         findViewById<View>(R.id.vazio).visibility =
             if (filtrados.isEmpty() && texto.isNotEmpty()) View.VISIBLE else View.GONE
+        if (buscando != texto.isNotEmpty()) {
+            buscando = texto.isNotEmpty()
+            movimentoDaBusca.ir(troca, if (buscando) 1f else 0f, 0.26f)
+            pintarBusca()
+        }
+        atualizarCampo()
     }
 
-    private inner class ListaDeApps : BaseAdapter() {
-        override fun getCount(): Int = filtrados.size
-        override fun getItem(posicao: Int): Any = filtrados[posicao]
+    private fun fecharBusca() {
+        esconderTeclado()
+        campo.setText("")
+        findViewById<View>(R.id.busca).requestFocus()
+    }
+
+    /** Uma lista some antes de a outra aparecer, para os nomes não se cruzarem. */
+    private fun pintarBusca() {
+        lista.alpha = 1f - trecho(troca.x, 0f, 0.5f)
+        achados.alpha = trecho(troca.x, 0.4f, 1f)
+        achados.visibility = if (buscando || troca.x > 0f) View.VISIBLE else View.GONE
+        lista.visibility = if (buscando && lista.alpha == 0f) View.INVISIBLE else View.VISIBLE
+    }
+
+    /** Durante a busca, o × toma o lugar das letras. */
+    private fun atualizarCampo() {
+        val emUso = buscando || tecladoAberto
+        limpar.visibility = if (emUso) View.VISIBLE else View.INVISIBLE
+        faixa.visibility = if (emUso) View.INVISIBLE else View.VISIBLE
+    }
+
+    private inner class ListaDeApps(
+        private val resultados: Boolean = false,
+        private val apps: () -> List<App>
+    ) : BaseAdapter() {
+        override fun getCount(): Int = apps().size
+        override fun getItem(posicao: Int): Any = apps()[posicao]
         override fun getItemId(posicao: Int): Long = posicao.toLong()
         override fun getView(posicao: Int, reaproveitada: View?, pai: ViewGroup?): View {
             val linha = reaproveitada ?: inflar(R.layout.item_app, pai)
-            val app = filtrados[posicao]
-            preencherLinha(linha, app, app.logotipo?.naLista)
+            val app = apps()[posicao]
+            preencherLinha(linha, app, app.logotipo?.noInicio)
+            if (resultados) {
+                val melhor = posicao == count - 1
+                linha.background = if (melhor) getDrawable(R.drawable.capa) else null
+                linha.findViewById<View>(R.id.ir).visibility = if (melhor) View.VISIBLE else View.GONE
+            } else {
+                linha.alpha = letras.forca(posicao)
+            }
             return linha
         }
     }
@@ -692,10 +807,35 @@ class MainActivity : Activity() {
         transicao = Transicao(
             inicio = findViewById<View>(R.id.inicio),
             busca = findViewById<View>(R.id.busca),
-            lista = lista,
+            qualLista = { if (buscando) achados else lista },
             cancelarToque = { cancelarToque(it) },
             aoComecar = { esconderTeclado() },
             aoParar = { aberta, comDedo -> aoPararTransicao(aberta, comDedo) }
+        )
+    }
+
+    private fun prepararToques() {
+        val folga = ViewConfiguration.get(this).scaledTouchSlop
+        aperto = Aperto(findViewById<ViewGroup>(R.id.raiz), folga, listaRolando = { tela == Tela.BUSCA && letras.rolando })
+        ordem = Ordem(
+            fileira, folga,
+            aoComecar = { toque ->
+                val claridade = opcoes.claridade
+                cancelarToque(toque)
+                aperto.esquecer()
+                recado.esconder()
+                opcoes.fechar(comMovimento = false)
+                claridade
+            },
+            aoTrocar = { espaco.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) },
+            aoTerminar = { chaves ->
+                if (chaves != arrumacaoAtual().itens) {
+                    arrumacao = arrumacaoAtual().ordenar(chaves)
+                    preferencias.arrumacao = arrumacao
+                }
+                // Refaz as linhas só se algo mudou enquanto o item estava no dedo.
+                montarInicio(comMovimento = true)
+            }
         )
     }
 
@@ -704,8 +844,11 @@ class MainActivity : Activity() {
      * baixo a partir do topo volta. Os outros toques seguem o caminho normal.
      */
     override fun dispatchTouchEvent(toque: MotionEvent): Boolean {
-        val livre = sobreposta == null && !opcoes.abertas
-        return transicao.tratar(toque, livre) || super.dispatchTouchEvent(toque)
+        if (ordem.tratar(toque)) return true
+        val livre = sobreposta == null && !opcoes.abertas && !letras.contem(toque)
+        val moveu = transicao.tratar(toque, livre)
+        if (moveu) aperto.soltar() else aperto.tratar(toque)
+        return moveu || super.dispatchTouchEvent(toque)
     }
 
     /** Avisa ao item tocado que virou arrasto, para ele não abrir nem mostrar opções. */
@@ -720,6 +863,9 @@ class MainActivity : Activity() {
     private fun aoPararTransicao(aberta: Boolean, comDedo: Boolean) {
         if (!aberta) {
             if (campo.text.isNotEmpty()) campo.setText("")
+            troca.encaixar(0f)
+            pintarBusca()
+            letras.encerrar()
             if (lista.canScrollList(-1)) lista.setSelection(0)
             return
         }
@@ -741,30 +887,43 @@ class MainActivity : Activity() {
     // ---------- Opções ao segurar ----------
 
     private fun abrirOpcoes(app: App, linha: View) {
-        transicao.desistir()
-        val lista = ArrayList<Opcao>()
-        if (tela == Tela.INICIO && pastaAberta != null) {
+        val naPasta = tela == Tela.INICIO && pastaAberta != null
+        val lista = ArrayList<Opcao?>()
+        if (naPasta) {
             lista += Opcao(R.drawable.ic_pasta_menos, R.string.opcao_tirar_da_pasta) { tirarDaPasta(app) }
         } else {
+            lista += Opcao(R.drawable.ic_pasta_mais, R.string.opcao_por_em_pasta) { escolherPasta(app) }
             lista += if (app.chave in arrumacao.itens) Opcao(R.drawable.ic_casa, R.string.opcao_tirar_do_inicio) { tirarDoInicio(app) }
             else Opcao(R.drawable.ic_casa, R.string.opcao_por_no_inicio) { porNoInicio(app) }
-            lista += Opcao(R.drawable.ic_pasta_mais, R.string.opcao_por_em_pasta) { escolherPasta(app) }
         }
         lista += Opcao(R.drawable.ic_lapis, R.string.opcao_trocar) { trocarIcone(app) }
+        lista += null
         lista += Opcao(R.drawable.ic_atualizar, R.string.opcao_atualizar) { atualizar(app) }
         if (app.podeExcluir) lista += Opcao(R.drawable.ic_excluir, R.string.opcao_excluir) { excluir(app) }
-        opcoes.mostrar(linha, lista)
+
+        val copia = inflar(if (tela == Tela.INICIO) R.layout.item_favorito else R.layout.item_app, null)
+        preencherLinha(copia, app, app.logotipo?.noInicio)
+        segurar(linha, copia, lista, app.chave.takeIf { tela == Tela.INICIO && !naPasta })
     }
 
     private fun abrirOpcoes(pasta: Pasta, linha: View) {
-        transicao.desistir()
-        opcoes.mostrar(linha, listOf(
+        val copia = inflar(R.layout.item_favorito, null)
+        preencherPasta(copia, pasta)
+        segurar(linha, copia, listOf(
             Opcao(R.drawable.ic_lista, R.string.opcao_editar_pasta) { abrirFormulario(pasta, null) },
             Opcao(R.drawable.ic_lapis, R.string.opcao_trocar) { trocarIcone(pasta) },
             Opcao(R.drawable.ic_pasta_fora, R.string.opcao_desfazer_pasta) {
                 mudar(arrumacaoAtual().desfazer(pasta.codigo), getString(R.string.pasta_desfeita, pasta.nome))
             }
-        ))
+        ), pasta.codigo)
+    }
+
+    /** Mostra as opções. Com uma [chave], continuar arrastando muda o item de lugar. */
+    private fun segurar(linha: View, copia: View, lista: List<Opcao?>, chave: String?) {
+        transicao.desistir()
+        aperto.soltar()
+        opcoes.mostrar(linha, copia, lista)
+        chave?.let { ordem.oferecer(it) }
     }
 
     private fun porNoInicio(app: App) {
@@ -836,6 +995,7 @@ class MainActivity : Activity() {
             if (dono != null) preferencias.salvarDesenho(dono, desenhoEscolhido)
             montarInicio()
             listaDeApps.notifyDataSetChanged()
+            listaDeAchados.notifyDataSetChanged()
             voltar()
         }
         val grade = findViewById<GridView>(R.id.desenhos)
@@ -924,13 +1084,16 @@ class MainActivity : Activity() {
         val lugar = IntArray(2)
         vista.getLocationOnScreen(lugar)
         val area = Rect(lugar[0], lugar[1], lugar[0] + vista.width, lugar[1] + vista.height)
-        if (!catalogo.abrir(app, area)) {
+        // A janela cresce a partir do ícone. Quem faz esse movimento é o próprio Android.
+        val icone = vista.findViewById<View>(R.id.icone) ?: vista
+        val opcoes = ActivityOptions.makeClipRevealAnimation(icone, 0, 0, icone.width, icone.height)
+        if (!catalogo.abrir(app, area, opcoes.toBundle())) {
             Toast.makeText(this, R.string.nao_abriu, Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun preencherLinha(linha: View, app: App, logotipo: Bitmap?) {
-        linha.findViewById<TextView>(R.id.nome).text = app.nome
+        escreverNome(linha, app.nome, letra)
         desenharIcone(linha.findViewById<ImageView>(R.id.icone), app, preferencias.desenho(app.chave), logotipo)
     }
 
@@ -969,7 +1132,9 @@ class MainActivity : Activity() {
             window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         }
-        findViewById<View>(R.id.raiz).setOnApplyWindowInsetsListener { vista, bordas ->
+        val raiz = findViewById<View>(R.id.raiz)
+        if (Build.VERSION.SDK_INT >= 30) raiz.setWindowInsetsAnimationCallback(Teclado(raiz) { baseDaBusca() })
+        raiz.setOnApplyWindowInsetsListener { vista, bordas ->
             if (Build.VERSION.SDK_INT >= 30) {
                 val tipos = WindowInsets.Type.systemBars() or
                     WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()
@@ -977,6 +1142,7 @@ class MainActivity : Activity() {
                 vista.setPadding(b.left, b.top, b.right, b.bottom)
                 val gestos = bordas.getInsets(WindowInsets.Type.mandatorySystemGestures())
                 transicao.reservar(gestos.top, gestos.bottom)
+                tecladoAberto = bordas.getInsets(WindowInsets.Type.ime()).bottom > 0
             } else {
                 vista.setPadding(
                     bordas.systemWindowInsetLeft, bordas.systemWindowInsetTop,
@@ -986,10 +1152,16 @@ class MainActivity : Activity() {
                     val gestos = bordas.mandatorySystemGestureInsets
                     transicao.reservar(gestos.top, gestos.bottom)
                 }
+                // Antes do Android 11 não há outro jeito de saber: nenhuma barra é tão alta.
+                tecladoAberto = bordas.systemWindowInsetBottom > dp(120)
             }
+            atualizarCampo()
             bordas
         }
     }
+
+    /** O que sobe e desce junto com o teclado. A lista completa fica parada no lugar. */
+    private fun baseDaBusca(): List<View> = BASE_DA_BUSCA.map { findViewById<View>(it) }
 
     // ---------- Tela inicial padrão ----------
 
@@ -1013,6 +1185,11 @@ class MainActivity : Activity() {
     private companion object {
         /** Os que ficam abaixo da lista do início, com 48 dp cada um. */
         val AVISOS = intArrayOf(R.id.definir_padrao, R.id.aviso_fundo, R.id.dica)
+
+        val BASE_DA_BUSCA = intArrayOf(R.id.area_do_campo, R.id.achados, R.id.vazio, R.id.recado_busca)
+
+        /** A linha "Adicionar aplicativos". Nenhum aplicativo tem uma chave assim. */
+        const val ADICIONAR = "adicionar"
 
         val FAVORITOS_INICIAIS =
             listOf(Desenho.TELEFONE, Desenho.MENSAGEM, Desenho.AGENDA, Desenho.CAMERA, Desenho.MUSICA)

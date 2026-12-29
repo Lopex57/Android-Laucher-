@@ -1,77 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Todos os aplicativos. O que se usa mais fica embaixo, perto do polegar. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/busca"
     android:descendantFocusability="beforeDescendants"
     android:focusableInTouchMode="true"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipChildren="false"
     android:clipToPadding="false"
     android:orientation="vertical"
-    android:paddingStart="32dp"
-    android:paddingTop="12dp"
-    android:paddingEnd="32dp"
     android:visibility="invisible">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginStart="-14dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <ImageButton
-            android:id="@+id/busca_voltar"
-            android:layout_width="48dp"
-            android:layout_height="56dp"
-            android:background="@null"
-            android:contentDescription="@string/voltar"
-            android:src="@drawable/ic_voltar" />
-
-        <EditText
-            android:id="@+id/campo"
-            android:layout_width="0dp"
-            android:layout_height="56dp"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:background="@drawable/campo_ativo"
-            android:hint="@string/buscar"
-            android:imeOptions="actionGo|flagNoExtractUi"
-            android:inputType="textNoSuggestions"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:singleLine="true"
-            android:textColor="@color/texto"
-            android:textColorHint="@color/texto_suave"
-            android:textSize="16sp" />
-    </LinearLayout>
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginStart="@dimen/recuo_dos_icones"
-        android:layout_marginTop="12dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:clipChildren="false">
 
+        <!-- As pontas somem aos poucos enquanto houver mais aplicativos para aquele lado. -->
         <ListView
             android:id="@+id/lista"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/margem_da_linha"
+            android:layout_marginEnd="40dp"
             android:divider="@null"
             android:dividerHeight="0dp"
+            android:fadingEdgeLength="48dp"
             android:listSelector="@android:color/transparent"
             android:overScrollMode="never"
+            android:requiresFadingEdge="vertical"
             android:scrollbars="none" />
+
+        <!-- Os resultados crescem de baixo para cima, com o melhor junto do campo. Com
+             transcriptMode, ele continua ali quando o texto muda ou o teclado abre. -->
+        <ListView
+            android:id="@+id/achados"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/margem_da_linha"
+            android:layout_marginEnd="@dimen/margem_da_linha"
+            android:divider="@null"
+            android:dividerHeight="0dp"
+            android:fadingEdgeLength="48dp"
+            android:listSelector="@android:color/transparent"
+            android:overScrollMode="never"
+            android:requiresFadingEdge="vertical"
+            android:scrollbars="none"
+            android:stackFromBottom="true"
+            android:transcriptMode="alwaysScroll"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/vazio"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/volta_do_recuo"
-            android:paddingTop="20dp"
+            android:layout_gravity="bottom"
+            android:layout_marginStart="32dp"
+            android:layout_marginEnd="32dp"
+            android:layout_marginBottom="16dp"
             android:text="@string/nenhum"
             android:textColor="@color/texto_suave"
             android:textSize="17sp"
             android:visibility="gone" />
+
+        <!-- A letra que o dedo escolheu, com o mesmo jeito do relógio. -->
+        <TextView
+            android:id="@+id/letra_grande"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="28dp"
+            android:layout_marginTop="32dp"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:textColor="@color/texto"
+            android:textSize="88dp"
+            android:visibility="invisible" />
+
+        <LinearLayout
+            android:id="@+id/letras"
+            android:layout_width="52dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="16dp"
+            android:clipChildren="false"
+            android:importantForAccessibility="noHideDescendants"
+            android:orientation="vertical"
+            android:paddingStart="12dp" />
 
         <include
             android:id="@+id/recado_busca"
@@ -79,15 +95,54 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
-            android:layout_marginStart="@dimen/volta_do_recuo" />
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp" />
     </FrameLayout>
 
-    <TextView
+    <LinearLayout
+        android:id="@+id/area_do_campo"
         android:layout_width="match_parent"
-        android:layout_height="44dp"
-        android:gravity="center"
-        android:maxLines="1"
-        android:text="@string/segure"
-        android:textColor="@color/texto_suave"
-        android:textSize="14sp" />
+        android:layout_height="52dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="20dp"
+        android:background="@drawable/campo_busca"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="17dp"
+        android:paddingEnd="2dp">
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:alpha="0.68"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_lupa" />
+
+        <EditText
+            android:id="@+id/campo"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@null"
+            android:hint="@string/buscar"
+            android:imeOptions="actionGo|flagNoExtractUi"
+            android:inputType="textNoSuggestions"
+            android:paddingStart="17dp"
+            android:paddingEnd="8dp"
+            android:singleLine="true"
+            android:textColor="@color/texto"
+            android:textColorHint="@color/texto_suave"
+            android:textSize="18sp" />
+
+        <ImageButton
+            android:id="@+id/limpar"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@null"
+            android:contentDescription="@string/fechar_busca"
+            android:src="@drawable/ic_fechar"
+            android:visibility="invisible" />
+    </LinearLayout>
 </LinearLayout>

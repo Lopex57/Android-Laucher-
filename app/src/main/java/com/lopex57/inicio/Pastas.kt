@@ -92,6 +92,12 @@ class Arrumacao(val itens: List<String>, val pastas: List<Pasta>) {
     fun desfazer(codigo: String): Arrumacao =
         Arrumacao(itens - codigo, pastas.filter { it.codigo != codigo })
 
+    /** Os mesmos itens em outra ordem. O que não vier na lista fica no fim. */
+    fun ordenar(ordem: List<String>): Arrumacao {
+        val novos = (ordem.filter { it in itens } + itens).distinct()
+        return Arrumacao(novos, pastas.sortedBy { novos.indexOf(it.codigo) })
+    }
+
     fun guardarItens(): String = itens.joinToString("\n")
 
     /** Uma pasta por linha: código, nome e aplicativos, separados por tabulação. */

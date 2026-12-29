@@ -1,11 +1,28 @@
 package com.lopex57.inicio
 
-/** Onde a barrinha ou o painel começa: acima da linha ou, sem espaço, abaixo, sempre dentro da tela. */
-fun lugarDoPainel(topoDaLinha: Int, alturaDaLinha: Int, painel: Int, tela: Int): Int {
-    val acima = topoDaLinha - painel
-    if (acima >= 0) return acima
-    return minOf(topoDaLinha + alturaDaLinha, tela - painel).coerceAtLeast(0)
+import kotlin.math.abs
+import kotlin.math.sign
+
+/** Quanto deste trecho do caminho já passou, de 0 a 1. */
+fun trecho(parte: Float, de: Float, ate: Float): Float = ((parte - de) / (ate - de)).coerceIn(0f, 1f)
+
+/** Quanto a tela cede quando o dedo passa da beirada: cada vez menos. */
+fun elastico(passou: Float, alcance: Float): Float =
+    sign(passou) * (1 - 1 / (abs(passou) * 0.55f / alcance + 1)) * alcance
+
+/** Onde as opções começam, e se ficam acima do item. */
+data class Lugar(val y: Int, val acima: Boolean)
+
+/** Acima do item, junto do dedo; sem espaço, abaixo; e sempre dentro da tela. */
+fun lugarDoMenu(topo: Int, linha: Int, menu: Int, tela: Int, folga: Int): Lugar {
+    val acima = topo - folga - menu
+    if (acima >= 0) return Lugar(acima, true)
+    return Lugar(minOf(topo + linha + folga, tela - menu).coerceAtLeast(0), false)
 }
+
+/** O lugar em que o item cai se for solto agora. O [y] é o alto dele, a partir do alto da lista. */
+fun lugarAoArrastar(y: Float, altura: Int, quantos: Int): Int =
+    Math.round(y / altura).coerceIn(0, quantos - 1)
 
 /**
  * A altura de cada linha do início, em dp. Só diminui em telas baixas, para uma pasta

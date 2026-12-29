@@ -1,24 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="58dp"
+    android:layout_height="60dp"
     android:gravity="center_vertical"
-    android:orientation="horizontal">
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/folga_da_linha"
+    android:paddingEnd="16dp">
 
     <ImageView
         android:id="@+id/icone"
-        android:layout_width="@dimen/icone_lista"
-        android:layout_height="@dimen/icone_lista"
+        android:layout_width="@dimen/icone_inicio"
+        android:layout_height="@dimen/icone_inicio"
         android:importantForAccessibility="no" />
 
     <TextView
         android:id="@+id/nome"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="18dp"
+        android:layout_marginStart="20dp"
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="1"
         android:textColor="@color/texto"
-        android:textSize="18sp" />
+        android:textSize="20sp" />
+
+    <!-- Só no melhor resultado da busca: é o que a tecla de confirmar abre. -->
+    <ImageView
+        android:id="@+id/ir"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:layout_marginStart="12dp"
+        android:alpha="0.68"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_ir"
+        android:visibility="gone" />
 </LinearLayout>

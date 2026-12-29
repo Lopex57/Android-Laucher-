@@ -5,7 +5,7 @@ Launcher minimalista para Android, feito para reduzir distração. Substitui a t
 - Android 8.0 ou mais novo
 - Kotlin, sem nenhuma biblioteca externa
 - Internet só para a previsão, no [Open-Meteo](https://open-meteo.com), com a cidade que você digita. Sem acesso à localização, contatos ou arquivos
-- Instalador com cerca de 290 KB
+- Instalador com cerca de 330 KB
 
 Para os detalhes de cada parte, veja a [documentação completa](docs/DOCUMENTACAO.md).
 
@@ -17,9 +17,11 @@ Para os detalhes de cada parte, veja a [documentação completa](docs/DOCUMENTAC
 | Fechar a pasta | Tocar na seta, no espaço vazio, ou usar o voltar |
 | Ver todos os aplicativos | Arrastar para cima no início |
 | Voltar ao início | Puxar a lista para baixo |
-| Achar um aplicativo | Tocar no campo da lista e digitar, com ou sem acento |
-| Abrir o primeiro resultado | Confirmar no teclado |
-| Pôr ou tirar do início, trocar o ícone, atualizar ou excluir | Segurar o aplicativo e escolher na barrinha |
+| Ir direto para uma letra | Deslizar o dedo na faixa de letras, à direita da lista |
+| Achar um aplicativo | Tocar no campo embaixo da lista e digitar, com ou sem acento |
+| Abrir o melhor resultado, que fica junto do campo | Confirmar no teclado |
+| Pôr ou tirar do início, trocar o ícone, atualizar ou excluir | Segurar o aplicativo e escolher a opção |
+| Mudar a ordem do início | Segurar um item e continuar arrastando |
 | Criar uma pasta ou pôr em uma que já existe | Segurar o aplicativo e escolher "Pôr em pasta" |
 | Mudar o nome, os aplicativos ou o ícone de uma pasta, ou desfazê-la | Segurar a pasta |
 | Desistir depois de mudar um aplicativo de lugar ou desfazer uma pasta | Tocar em "Voltar atrás", que aparece por seis segundos |
@@ -41,7 +43,7 @@ Para voltar ao launcher anterior, abra as configurações do Android, procure po
 
 ## Como o código funciona
 
-O aplicativo tem uma única `Activity`. As cinco telas (início, lista de aplicativos, troca de ícone, escolha da cidade e criação de pasta) já ficam montadas dentro dela, e o código só muda qual aparece. Entre o início e a lista, a tela acompanha o dedo.
+O aplicativo tem uma única `Activity`. As cinco telas (início, lista de aplicativos, troca de ícone, escolha da cidade e criação de pasta) já ficam montadas dentro dela, e o código só muda qual aparece. Entre o início e a lista, a tela acompanha o dedo. Os outros movimentos usam molas, que podem mudar de rumo no meio.
 
 ```mermaid
 flowchart LR
@@ -67,8 +69,9 @@ flowchart LR
 6. **`Gaveta`** faz as contas do arrasto entre o início e a lista, e **`Transicao`** as aplica na tela.
 7. **`Recentes`** orienta quando os aplicativos recentes travam.
 8. **`FundoPreto`** troca o papel de parede, só quando você pede.
-9. **`Opcoes`** mostra a barrinha e a pergunta "em qual pasta?", **`Formulario`** é a tela de criar e editar uma pasta, e **`Recado`** traz o "Voltar atrás".
-10. **`Clima`** busca a previsão e as cidades, e **`Tempo`** decide o que mostrar e com que desenho. **`Json`** lê as respostas.
+9. **`Opcoes`** mostra as opções e a pergunta "em qual pasta?", **`Formulario`** é a tela de criar e editar uma pasta, e **`Recado`** traz o "Voltar atrás".
+10. **`Mola`** faz as contas de cada movimento, e **`Movimento`** as leva para o ritmo da tela. **`Aperto`** responde ao toque, **`Fileira`** desliza os itens do início, **`Ordem`** muda a ordem deles, **`Letras`** cuida da faixa de letras e **`Teclado`** faz o campo de busca subir junto com o teclado.
+11. **`Clima`** busca a previsão e as cidades, e **`Tempo`** decide o que mostrar e com que desenho. **`Json`** lê as respostas.
 
 A lista só é refeita quando um aplicativo é instalado, atualizado ou removido. O relógio só é atualizado enquanto a tela inicial está visível, e a previsão é buscada no máximo uma vez por hora, também só com ela visível.
 
@@ -84,7 +87,16 @@ app/src/main/
 │   ├── Opcoes.kt                  o que aparece ao segurar um item
 │   ├── Formulario.kt              tela de criar e editar uma pasta
 │   ├── Recado.kt                  mensagem com "Voltar atrás"
-│   ├── Medidas.kt                 altura das linhas e lugar da barrinha
+│   ├── Medidas.kt                 altura das linhas e lugar das opções
+│   ├── Mola.kt                    contas dos movimentos
+│   ├── Movimento.kt               leva as molas para o ritmo da tela
+│   ├── Aperto.kt                  resposta ao toque
+│   ├── Fileira.kt                 itens do início e o movimento das pastas
+│   ├── Ordem.kt                   segurar e arrastar para mudar a ordem
+│   ├── Letras.kt                  faixa de letras da lista
+│   ├── Indice.kt                  contas da faixa de letras
+│   ├── Teclado.kt                 campo de busca acompanha o teclado
+│   ├── Camada.kt                  fundo das opções
 │   ├── Catalogo.kt                lista de aplicativos instalados
 │   ├── Conversor.kt               padronização dos ícones
 │   ├── Traco.kt                   separa o símbolo do fundo
@@ -100,7 +112,7 @@ app/src/main/
 │   ├── Preferencias.kt            o que fica salvo
 │   └── Modelo.kt                  dados de um aplicativo e regras da busca
 └── res/                           telas, cores, textos e desenhos
-app/src/test/                      testes do arrasto, da previsão, dos logotipos, das pastas e das telas
+app/src/test/                      testes do arrasto, dos movimentos, da previsão, dos logotipos, das pastas e das telas
 docs/                              documentação
 instaladores/                      um instalador por versão
 ```
@@ -121,6 +133,7 @@ O arquivo sai em `app/build/outputs/apk/debug`. Para rodar os testes, use `./gra
 
 | Versão | O que mudou |
 |---|---|
+| 1.6 | Resposta imediata ao toque, movimentos que podem mudar no meio, busca embaixo, faixa de letras, opções em coluna e ordem do início ao arrastar |
 | 1.5 | Pastas na tela inicial, com criar, editar, desfazer e "Voltar atrás" |
 | 1.4.1 | Logotipos sempre inteiros e nítidos, sem corte nas listas e sem borrão na troca de ícone |
 | 1.4 | Previsão do tempo ao lado do relógio, próximos cinco dias e escolha da cidade |

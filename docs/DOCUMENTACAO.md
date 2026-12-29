@@ -1,6 +1,6 @@
 # Documentação do Início
 
-Referente à versão 1.5.
+Referente à versão 1.6.
 
 ## Sumário
 
@@ -12,6 +12,7 @@ Referente à versão 1.5.
 6. [Padronização dos ícones](#padronização-dos-ícones)
 7. [Busca](#busca)
 8. [Gesto de arrastar](#gesto-de-arrastar)
+   - [Movimentos](#movimentos)
 9. [Aplicativos recentes](#aplicativos-recentes)
 10. [Opções ao segurar](#opções-ao-segurar)
 11. [Pastas](#pastas)
@@ -35,11 +36,12 @@ O objetivo é reduzir distração: poucos aplicativos à vista, sem cores disput
 |---|---|
 | Kotlin com os componentes do próprio Android | Um launcher conversa o tempo todo com o sistema. Sem bibliotecas, o instalador fica pequeno e abre rápido |
 | Uma só `Activity` para todas as telas | A troca é imediata, sem criar nem destruir telas |
-| Um único movimento, entre o início e a lista | A tela responde ao dedo, com pouco trabalho para o celular. O resto troca de uma vez |
+| Movimento só onde ele explica algo | Mostra de onde a pasta saiu ou para onde o item foi. Trocar ícone, cidade e criação de pasta continuam aparecendo de uma vez |
+| Do iOS, o movimento e não o vidro | Transparência com desfoque atrapalha a leitura e dá trabalho para o celular. O fundo continua preto absoluto |
 | Fundo preto puro | Em telas OLED, pontos pretos ficam apagados |
 | No máximo cinco itens no início | O limite faz parte da proposta: o resto fica nas pastas e na lista de aplicativos |
 | A pasta abre no lugar dos itens | Nenhuma janela por cima, e as linhas continuam com o mesmo tamanho e o mesmo jeito de tocar |
-| Tudo se organiza ao segurar um item | Arrastar já serve para abrir a lista. Um segundo arrasto, para mover ícones, se confundiria com ele |
+| Tudo se organiza ao segurar um item | Arrastar sem segurar já serve para abrir a lista. Segurar primeiro diferencia os dois gestos |
 | Internet só para a previsão do tempo | O launcher fala com um único serviço, o Open-Meteo, e só envia a cidade digitada. Não usa a localização do celular |
 
 ## As telas
@@ -60,11 +62,13 @@ Na primeira abertura, os itens são escolhidos automaticamente: telefone, mensag
 
 ### Lista de aplicativos
 
-Mostra todos os aplicativos em ordem alfabética. O teclado só abre ao tocar no campo de busca, para a lista aparecer inteira. A lista é filtrada a cada letra, e confirmar no teclado abre o primeiro resultado. No código, esta tela se chama `BUSCA`.
+Mostra todos os aplicativos em ordem alfabética. O teclado só abre ao tocar no campo de busca, para a lista aparecer inteira. A lista é filtrada a cada letra, e confirmar no teclado abre o melhor resultado.
+
+O campo de busca fica embaixo, perto do polegar. Os resultados crescem de baixo para cima, com o melhor junto do campo e destacado. O × fecha a busca. À direita, a faixa de letras leva direto a uma parte da lista, como explicado em [Movimentos](#movimentos). No código, esta tela se chama `BUSCA`.
 
 ### Trocar ícone
 
-Abre pela barrinha de opções, para um aplicativo ou uma pasta. Permite escolher um entre 24 desenhos ou voltar ao ícone automático. A escolha só vale depois de tocar em "Usar este ícone".
+Abre pelas opções, para um aplicativo ou uma pasta. Permite escolher um entre 24 desenhos ou voltar ao ícone automático. A escolha só vale depois de tocar em "Usar este ícone".
 
 ### Escolher a cidade
 
@@ -80,7 +84,7 @@ Tem o nome da pasta, a lista de aplicativos com uma marca em cada um e um botão
 |---|---|
 | Arrastar para cima no início | Abre a lista |
 | Puxar a lista para baixo | Rola até o topo e, continuando, vai para o início |
-| Voltar com a barrinha aberta | Só fecha a barrinha |
+| Voltar com as opções abertas | Só fecha as opções |
 | Voltar com uma pasta aberta | Fecha a pasta |
 | Voltar ao criar ou editar uma pasta | Volta para a tela de onde ela foi aberta, sem salvar |
 | Arrastar para cima com uma pasta aberta | Abre a lista. Na volta, a pasta está fechada |
@@ -152,12 +156,14 @@ A tela inicial e tudo o que responde a toques.
 | `mostrar` | Troca de tela |
 | `receberApps` | Recebe a lista e define os itens do início na primeira vez |
 | `montarInicio` | Põe na tela os itens do início ou, com uma pasta aberta, os aplicativos dela |
-| `abrirPasta`, `fecharPasta` | Trocam os itens de lugar, com um clareamento de 160 ms |
-| `filtrar` | Aplica a busca |
-| `dispatchTouchEvent` | Vê os toques antes das telas e os oferece à `Transicao` |
+| `abrirPasta`, `fecharPasta` | Pedem à `Fileira` os itens da pasta ou os do início |
+| `filtrar`, `fecharBusca` | Aplicam e limpam a busca |
+| `prepararToques` | Liga a resposta ao toque e a mudança de ordem |
+| `onRestart` | Faz o início terminar de chegar quando você volta de um aplicativo |
+| `dispatchTouchEvent` | Vê os toques antes das telas e os oferece à `Ordem`, à `Transicao` e ao `Aperto` |
 | `aoPararTransicao` | Limpa a busca e atualiza os avisos, depois que o movimento termina |
 | `abrirOpcoes` | Decide o que aparece ao segurar um aplicativo ou uma pasta |
-| `porNoInicio`, `tirarDoInicio`, `escolherPasta`, `porNaPasta`, `tirarDaPasta`, `atualizar`, `excluir` | Ações da barrinha |
+| `porNoInicio`, `tirarDoInicio`, `escolherPasta`, `porNaPasta`, `tirarDaPasta`, `atualizar`, `excluir` | O que cada opção faz |
 | `mudar`, `mostrarRecado` | Guardam a mudança e mostram o recado com "Voltar atrás" |
 | `abrirFormulario`, `salvarPasta` | Tela de criar e editar uma pasta |
 | `trocarIcone`, `escolherDesenho` | Tela de troca |
@@ -175,7 +181,7 @@ As regras do início, sem nada do Android. `Pasta` tem o código, o nome e os ap
 
 ### `Opcoes.kt`
 
-O que aparece ao segurar um item: a barrinha e o painel que pergunta a pasta. Recebe prontas as opções e o que cada uma faz, sem saber o que são aplicativos ou pastas.
+O que aparece ao segurar um item: as opções e o painel que pergunta a pasta. Uma cópia do item segurado fica por cima da sombra. Recebe prontas as opções e o que cada uma faz, sem saber o que são aplicativos ou pastas.
 
 ### `Formulario.kt`
 
@@ -187,7 +193,35 @@ A mensagem curta que aparece depois de uma mudança. Some em seis segundos, e s�
 
 ### `Medidas.kt`
 
-Duas contas de posição, sem nada do Android: onde a barrinha começa e a altura das linhas do início.
+Contas de posição, sem nada do Android: onde as opções começam, em que lugar cai um item arrastado e a altura das linhas do início.
+
+### `Mola.kt` e `Movimento.kt`
+
+`Mola` é um valor que vai até o destino e guarda a velocidade. Só faz contas. `Movimento` avança as molas a cada quadro da tela e para quando todas param. Explicado em [Movimentos](#movimentos).
+
+### `Aperto.kt`
+
+Encolhe e escurece o que está embaixo do dedo assim que ele encosta. Só observa os toques, sem tomar nenhum.
+
+### `Fileira.kt`
+
+Os itens do início. Recebe a lista do que deve aparecer e desliza cada linha para o lugar dela. É quem faz a pasta abrir e fechar e quem leva um item arrastado.
+
+### `Ordem.kt`
+
+Decide quando segurar e arrastar passa a mudar a ordem, em vez de mostrar as opções.
+
+### `Letras.kt` e `Indice.kt`
+
+`Indice` acha as letras que existem na lista e qual está embaixo do dedo. `Letras` mostra a faixa, a letra grande e escurece os outros aplicativos.
+
+### `Teclado.kt`
+
+Do Android 11 em diante, faz o campo de busca e os resultados subirem e descerem junto com o teclado. Antes disso, a troca é de uma vez.
+
+### `Camada.kt`
+
+O fundo das opções. Enquanto elas somem, deixa os toques passarem.
 
 ### `Tempo.kt`
 
@@ -333,7 +367,7 @@ O texto digitado e os nomes passam por `simplificar`, então "camera", "Câmera"
 2. nomes em que outra palavra começa com o texto, como "maps" em "Google Maps";
 3. nomes que contêm o texto.
 
-Dentro de cada grupo, vale a ordem alfabética.
+Dentro de cada grupo, vale a ordem alfabética. Na tela a ordem é invertida: o primeiro fica embaixo, junto do campo.
 
 ## Gesto de arrastar
 
@@ -366,6 +400,34 @@ Durante o movimento só mudam a posição e a transparência, que a placa de ví
 
 A distância de 300 dp, a velocidade de 400 dp por segundo, a espera de 200 ms e os pontos em que uma tela some e a outra aparece são do código aberto do launcher do Android. O terço do caminho e a rapidez da mola foram escolhas deste projeto.
 
+## Movimentos
+
+### Molas
+
+Cada coisa que se move está presa a uma mola, com posição, velocidade e destino. Trocar o destino no meio do caminho não causa salto, porque a velocidade continua a mesma. Por isso dá para fechar uma pasta que ainda está abrindo.
+
+As molas chegam sem balançar. As exceções são as opções, ao abrir, e a troca de ordem, que passam um pouco do ponto e voltam. Com as animações do celular desligadas, tudo vai direto para o fim.
+
+### Pastas
+
+1. A linha da pasta sobe e vira o cabeçalho.
+2. Os outros itens somem.
+3. Só então os aplicativos aparecem, saindo do lugar da pasta.
+
+Ao fechar, é o contrário. Uma linha que ainda está surgindo ignora toques, para dois toques seguidos em uma pasta não abrirem um aplicativo sem querer.
+
+### Mudar a ordem
+
+Segurar um item mostra as opções. Se o dedo continuar arrastando, elas somem e o item acompanha. Os vizinhos abrem espaço, e a nova ordem é guardada ao soltar. Vale para os aplicativos e as pastas do início, mas não para os aplicativos de dentro de uma pasta.
+
+### Faixa de letras
+
+Só mostra as letras que existem na lista. Números e símbolos ficam em `#`. Com o dedo nela, a letra aparece grande no alto, a lista vai para os aplicativos dela e os outros escurecem. O celular vibra de leve a cada letra, se a vibração ao toque estiver ligada. Se as letras não couberem, elas ficam mais próximas.
+
+### Abrir um aplicativo
+
+O launcher diz ao Android de qual ícone a janela deve crescer. Quem desenha esse movimento é o próprio Android, e alguns fabricantes usam outro. A volta para dentro do ícone não é possível para um launcher comum em todos os celulares, então só o início se move, terminando de chegar.
+
 ## Aplicativos recentes
 
 Quem mostra os recentes é sempre o launcher que veio no celular, mesmo com outro em uso. Um launcher comum não pode trocar nem redesenhar essa tela. O que este pode fazer é não atrapalhar, e orientar quando ela trava.
@@ -397,12 +459,12 @@ Segurar o relógio abre uma orientação com um botão para a página do launche
 
 ## Opções ao segurar
 
-Segurar um item, no início ou na lista, mostra uma barrinha acima dele, ou abaixo se faltar espaço. Tocar fora ou voltar fecha.
+Segurar um item, no início ou na lista, mostra uma coluna de opções acima dele, ou abaixo se faltar espaço. A primeira da tabela fica sempre junto do dedo. Tocar fora ou voltar fecha. Continuar arrastando um item do início [muda a ordem](#mudar-a-ordem).
 
 | Segurando | Opções |
 |---|---|
-| Um aplicativo do início | Tirar do início, Pôr em pasta, Trocar ícone, Atualizar, Excluir |
-| Um aplicativo da lista | Pôr no início ou Tirar do início, Pôr em pasta, Trocar ícone, Atualizar, Excluir |
+| Um aplicativo do início | Pôr em pasta, Tirar do início, Trocar ícone, Atualizar, Excluir |
+| Um aplicativo da lista | Pôr em pasta, Pôr no início ou Tirar do início, Trocar ícone, Atualizar, Excluir |
 | Um aplicativo dentro de uma pasta | Tirar da pasta, Trocar ícone, Atualizar, Excluir |
 | Uma pasta | Editar pasta, Trocar ícone, Desfazer pasta |
 
@@ -540,9 +602,11 @@ As cores ficam em `res/values/cores.xml`:
 | `fundo` | `#000000` | Todas as telas |
 | `texto` | `#FFFFFF` | Relógio, nomes e desenhos |
 | `texto_suave` | `#ADADAD` | Data, avisos e textos de apoio |
-| `barra` | `#1C1C1C` | Fundo da barrinha, do painel de pastas e do recado |
-| `sombra` | preto a 50% | Escurece a tela atrás da barrinha e do painel |
-| `borda` | branco a 30% | Contorno dos três |
+| `barra` | `#1C1C1C` | Fundo das opções, do painel de pastas, do recado, do campo de busca e do item segurado |
+| `sombra` | `#000000` | Escurece a tela atrás das opções, a 72% |
+| `toque` | preto a 40% | Por cima do que está sendo tocado |
+| `toque_opcao` | branco a 10% | O mesmo, dentro das opções |
+| `borda` | branco a 16% | Contorno das opções, do painel, do recado e do campo de busca |
 | `borda_ativa` | branco a 45% | Contorno dos campos de texto e da marca vazia, na criação de pasta |
 
 As cores dos desenhos do tempo estão em [Previsão do tempo](#cores). São as únicas cores do launcher fora o preto, o branco e o cinza.
@@ -562,7 +626,8 @@ As cores dos desenhos do tempo estão em [Previsão do tempo](#cores). São as �
 - Conversão, leitura de arquivos e consulta de aplicativos acontecem fora da linha principal.
 - Os ícones são convertidos uma vez só, na primeira abertura depois de instalar ou atualizar o launcher. A lista aparece antes, e os ícones entram em seguida.
 - As imagens dos ícones ocupam cerca de 6 MB de memória a cada 100 aplicativos, 28% menos que na 1.4.
-- O movimento entre o início e a lista só acontece com o dedo na tela e por uma fração de segundo depois.
+- Os movimentos só mudam posição, tamanho e transparência, que a placa de vídeo aplica sem montar a tela de novo. Com tudo parado, nada roda.
+- Não há desfoque em nenhuma tela.
 
 Parte da experiência não depende deste código. A tela de aplicativos recentes e as animações de abrir e fechar costumam pertencer ao launcher de fábrica, e o comportamento varia conforme a marca.
 
@@ -611,7 +676,7 @@ Para publicar em uma loja, crie uma chave própria e guarde-a em lugar seguro.
 ./gradlew test
 ```
 
-Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do arrasto, `TempoTest`, da previsão, `LogotipoTest`, da conversão dos ícones, `PastasTest`, das regras das pastas, e `TelasTest`, que confere se alguma tela voltou a cortar um ícone, esticar uma imagem ou perder toques. Eles usam JUnit, que não vai para o instalador.
+Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do arrasto, `FluidezTest`, dos movimentos e da faixa de letras, `TempoTest`, da previsão, `LogotipoTest`, da conversão dos ícones, `PastasTest`, das regras das pastas, e `TelasTest`, que confere se alguma tela voltou a cortar um ícone, esticar uma imagem ou perder toques. Eles usam JUnit, que não vai para o instalador.
 
 ### Nova versão
 
@@ -633,9 +698,11 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 
 **Mudar os itens iniciais.** Altere `FAVORITOS_INICIAIS` no fim de `MainActivity.kt`. Só vale para quem ainda não abriu o aplicativo.
 
-**Mudar as opções da barrinha.** Cada opção é uma linha em `abrirOpcoes`, na `MainActivity.kt`: desenho, texto e o que ela faz. Mais de cinco ficam apertadas na largura da tela.
+**Mudar as opções.** Cada opção é uma linha em `abrirOpcoes`, na `MainActivity.kt`: desenho, texto e o que ela faz. A ordem é da mais para a menos usada, e um `null` vira um traço que separa.
 
-**Mudar o jeito do arrasto.** A distância e a velocidade mínima ficam no fim de `Transicao.kt`. A rapidez com que a tela termina o movimento é `RAPIDEZ`, no fim de `Gaveta.kt`: quanto maior, mais rápido.
+**Mudar a rapidez dos movimentos.** Cada chamada de `movimento.ir` traz o tempo em segundos e, se houver, o freio: com 1 chega sem passar, com menos passa um pouco e volta.
+
+**Mudar o jeito do arrasto.** A distância e a velocidade mínima ficam no fim de `Transicao.kt`. A rapidez com que a tela termina o movimento é `TEMPO`, no fim de `Gaveta.kt`: quanto menor, mais rápido.
 
 **Reconhecer mais um tipo de aplicativo.** Acrescente o desenho e o chamado correspondente em `TIPOS`, no fim de `Catalogo.kt`.
 
@@ -646,7 +713,10 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 - Não mostra avisos de mensagens não lidas.
 - Se o aplicativo só traz um ícone pequeno, o contorno sai firme, mas os detalhes que não existem na imagem original não têm como aparecer.
 - Fotos e ícones em que o desenho vai até a beirada aparecem inteiros, em tons de cinza, e não como símbolo branco.
-- Não permite reordenar os itens do início: um novo entra sempre no fim. A exceção é a pasta criada a partir de um aplicativo, que fica no lugar dele.
+- Mudar a ordem do início exige arrastar com o dedo. Com o leitor de tela, não há outro jeito.
+- A faixa de letras não é lida pelo leitor de tela. A busca faz o mesmo papel.
+- O movimento de abrir um aplicativo depende do fabricante, e o de voltar para dentro do ícone não está disponível.
+- Antes do Android 11, o campo de busca muda de lugar de uma vez quando o teclado abre.
 - "Atualizar" abre a loja mesmo quando não há versão nova: o Android não informa isso a outros aplicativos.
 - O painel de atalhos e a tela de recentes pertencem ao sistema e não podem ser redesenhados.
 - Se o launcher de fábrica travar, os recentes não abrem até ele ser parado ou o celular reiniciar.
@@ -660,13 +730,16 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 
 | Item | Situação |
 |---|---|
-| Compilação e assinatura das oito versões | Feito |
+| Compilação e assinatura das nove versões | Feito |
 | Contas dos logotipos | 22 testes automáticos, um deles com 60 formas sorteadas em três tamanhos, conferindo que nenhum pedaço se perde |
-| Telas que cortam ou esticam ícones, ou perdem toques | 8 testes automáticos |
+| Telas que cortam ou esticam ícones, ou perdem toques | 10 testes automáticos |
 | Conversão de logotipos reais | Código do instalador testado em computador, com um Android simulado: 301 logotipos em cinco formatos de ícone. Nenhum dos 1.505 saiu cortado |
 | Carregamento da lista e dos ícones | Código do instalador testado em computador, com um Android simulado, em 7 situações |
 | Logotipos da 1.4.1 em celular | Ainda não confirmados |
-| Regras das pastas | 25 testes automáticos |
+| Regras das pastas | 27 testes automáticos |
+| Contas dos movimentos, das letras e do lugar das opções | 15 testes automáticos |
+| Movimentos ligados às telas | Código do instalador testado em computador, no celular simulado, quadro a quadro, em 16 situações: resposta ao toque, pasta interrompida no meio, nomes que não se cruzam, ordem, letras, busca, teclado, animações desligadas, telas pequenas e 60 sequências de toques sorteadas |
+| Movimentos da 1.6 em celular | Ainda não confirmados |
 | Pastas ligadas às telas | Código do instalador testado em computador, em um celular simulado que monta as telas do próprio aplicativo e recebe toques, em 32 situações: criar, editar, desfazer, voltar atrás, limites, aplicativo desinstalado, atualização vinda da 1.4.1 e seis tamanhos de tela |
 | Textos cortados ou espremidos | Procurados em todas as telas, em sete combinações de tamanho de tela e de letra. Só a data ganha reticências, nas telas estreitas ou com letra grande |
 | Pastas da 1.5 em celular | Ainda não confirmadas |
@@ -678,7 +751,7 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 | Tela inicial da 1.1 | Aberta em um celular real |
 | Tela inicial da 1.2 | Ainda não confirmada em celular |
 | Arrasto da 1.3 | Usado em um celular real: funcionava, mas aos saltos. Refeito na 1.3.1 |
-| Barrinha, exclusão e fundo preto | Ainda não confirmados em celular |
+| Opções, exclusão e fundo preto | Ainda não confirmados em celular |
 | Lista e troca de ícone | Ainda não confirmadas em celular |
 | Regras da previsão | 22 testes automáticos: leitura da resposta, cores por hora, horário da cidade, troca de dia, previsão antiga e busca de cidades |
 | Busca da previsão ligada ao aplicativo | Código do instalador testado em computador, com um Android e um Open-Meteo simulados, em 8 situações |
@@ -689,6 +762,18 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 Os testes automáticos estão em `app/src/test`. Os demais testes de computador foram feitos à parte.
 
 ## Histórico de versões
+
+### 1.6
+
+- Tudo o que pode ser tocado responde assim que o dedo encosta
+- Pastas abrem e fecham em um movimento contínuo, que pode mudar de rumo no meio
+- Aplicativos abrem a partir do ícone tocado, e o início termina de chegar na volta
+- Busca embaixo, perto do polegar, com o melhor resultado junto do campo
+- Faixa de letras para percorrer a lista
+- Opções em coluna, com letras maiores e a mais usada perto do dedo
+- Segurar e arrastar muda a ordem dos itens do início
+- Lista com o mesmo tamanho de ícone e de letra do início
+- Números do relógio mais próximos
 
 ### 1.5
 

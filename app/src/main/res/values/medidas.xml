@@ -6,7 +6,14 @@
     <dimen name="icone_lista">30dp</dimen>
     <dimen name="icone_previa">88dp</dimen>
 
-    <!-- As listas começam 4 dp antes da margem. É a borda vazia dos ícones, e assim
+    <!-- As linhas do início e da lista de aplicativos vão até 16 dp da beirada da tela, para
+         terem folga em volta quando ganham fundo. O ícone fica 12 dp para dentro: 4 dp
+         antes da margem de 32, que é a borda vazia dele. -->
+    <dimen name="margem_da_linha">16dp</dimen>
+    <dimen name="recuo_da_linha">-16dp</dimen>
+    <dimen name="folga_da_linha">12dp</dimen>
+
+    <!-- As outras listas começam 4 dp antes da margem. É a borda vazia dos ícones, e assim
          o traço deles fica alinhado com os textos sem sair da linha, que o cortaria. -->
     <dimen name="recuo_dos_icones">-4dp</dimen>
     <dimen name="volta_do_recuo">4dp</dimen>
