@@ -1,6 +1,6 @@
 # Documentação do Início
 
-Referente à versão 1.8.
+Referente à versão 1.8.2.
 
 ## Sumário
 
@@ -208,6 +208,10 @@ O calendário que abre ao tocar no horário. Preenche os dias e as datas do mês
 ### `Datas.kt`
 
 Os feriados e as outras datas de qualquer ano, sem nada do Android. Explicado em [Calendário](#calendário).
+
+### `Protecao.kt` e `Socorro.kt`
+
+Se o launcher falhar, `Protecao` abre a tela de `Socorro`, que mostra o erro para copiar e a lista de aplicativos, para o celular continuar em uso. Ela roda em outro processo e não usa nada das outras telas, porque o defeito pode estar em qualquer uma. O texto do erro traz a versão, o modelo do celular, a versão do Android e o caminho no código, e só sai do celular se você o copiar.
 
 ### `Medidas.kt`
 
@@ -726,6 +730,12 @@ Para publicar em uma loja, crie uma chave própria e guarde-a em lugar seguro.
 
 Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do arrasto, `FluidezTest`, dos movimentos e da faixa de letras, `TempoTest`, da previsão, `DatasTest`, do calendário, `LogotipoTest`, da conversão dos ícones, `PastasTest`, das regras das pastas, e `TelasTest`, que confere se alguma tela voltou a cortar um ícone, esticar uma imagem ou perder toques. Eles usam JUnit, que não vai para o instalador.
 
+### Linha de comando e chamadas montadas na hora
+
+O Android não executa um tipo de instrução que os compiladores novos geram, a `invokedynamic`. O Android Studio a traduz ao montar o instalador. A ferramenta de linha de comando usada nos instaladores deste repositório não traduz, e foi isso que fez a 1.7 e a 1.8 fecharem ao abrir: `compareBy` com mais de um critério, da biblioteca do Kotlin, usa essa instrução.
+
+Desde a 1.8.2, a montagem recusa o instalador se restar alguma dessas instruções ou se ele chamar algo que não existe no Android 15 ou no 17.
+
 ### Nova versão
 
 1. Aumente `versionCode` e `versionName` em `app/build.gradle.kts`.
@@ -799,6 +809,7 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 | Datas do calendário | 7 testes automáticos: Páscoa de 1900 a 2199, feriados nacionais, datas móveis de 2026 e 2027, Londrina e outras cidades |
 | Calendário ligado às telas | Código do instalador testado em computador, no celular simulado, em 16 situações: três anos de meses, um por um, toques seguidos, arrasto, troca de cidade, previsão e pasta abertas, seis tamanhos de tela e 40 sequências de toques sorteadas |
 | Calendário da 1.8 em celular | Ainda não confirmado |
+| Tela de socorro | Confirmada em um celular com Android 17: foi ela que trouxe o erro da 1.8 |
 | Pastas da 1.5 e da 1.7 em celular | Ainda não confirmadas |
 | Contas do arrasto | 26 testes automáticos, um deles com 3.000 sequências sorteadas |
 | Arrasto ligado às telas | Código do instalador testado em computador, com um Android simulado, em 21 situações |
@@ -819,6 +830,15 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 Os testes automáticos estão em `app/src/test`. Os demais testes de computador foram feitos à parte.
 
 ## Histórico de versões
+
+### 1.8.2
+
+- Correção da falha que fechava o launcher ao abrir, na 1.7 e na 1.8
+- A montagem do instalador recusa o que causou a falha
+
+### 1.8.1
+
+- Tela de socorro: se o launcher falhar, ela mostra o erro e a lista de aplicativos
 
 ### 1.8
 

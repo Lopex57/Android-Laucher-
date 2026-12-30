@@ -16,6 +16,7 @@
     </queries>
 
     <application
+        android:name=".Protecao"
         android:allowBackup="true"
         android:icon="@mipmap/logo"
         android:label="@string/nome_app"
@@ -45,5 +46,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Em outro processo, para abrir mesmo que o launcher não consiga. -->
+        <activity
+            android:name=".Socorro"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":socorro"
+            android:taskAffinity="com.lopex57.inicio.socorro" />
     </application>
 </manifest>

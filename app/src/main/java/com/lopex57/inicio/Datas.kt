@@ -36,7 +36,10 @@ fun pascoa(ano: Int): LocalDate {
 
 /** As datas de um mês, em ordem. No mesmo dia, o feriado vem primeiro. */
 fun datasDoMes(ano: Int, mes: Int, cidade: Cidade?): List<Data> =
-    datasDoAno(ano, cidade).filter { it.dia.monthValue == mes }.sortedWith(compareBy({ it.dia }, { it.tipo }))
+    datasDoAno(ano, cidade).filter { it.dia.monthValue == mes }.sortedWith { a, b ->
+        val dias = a.dia.compareTo(b.dia)
+        if (dias != 0) dias else a.tipo.compareTo(b.tipo)
+    }
 
 /** Quantos dias vazios há antes do dia 1, com a semana começando na segunda. */
 fun vaoDoMes(ano: Int, mes: Int): Int = LocalDate.of(ano, mes, 1).dayOfWeek.value - 1

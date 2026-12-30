@@ -36,7 +36,10 @@ class Arrumacao(val itens: List<String>, val pastas: List<Pasta>) {
 
     /** As pastas na ordem em que aparecem na lista de aplicativos. */
     val porNome: List<Pasta>
-        get() = pastas.sortedWith(compareBy({ simplificar(it.nome) }, { it.codigo }))
+        get() = pastas.sortedWith { a, b ->
+            val nomes = simplificar(a.nome).compareTo(simplificar(b.nome))
+            if (nomes != 0) nomes else a.codigo.compareTo(b.codigo)
+        }
 
     /** Destes aplicativos, os que não estão em nenhuma pasta. */
     fun soltos(todos: List<String>): List<String> {
