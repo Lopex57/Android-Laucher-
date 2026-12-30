@@ -91,6 +91,8 @@ app/src/main/
 │   ├── Opcoes.kt                  o que aparece ao segurar um item
 │   ├── Formulario.kt              tela de criar e editar uma pasta
 │   ├── PastaNaLista.kt           pasta aberta na lista de aplicativos
+│   ├── Protecao.kt               abre o socorro se o launcher falhar
+│   ├── Socorro.kt                tela com o erro e os aplicativos
 │   ├── Recado.kt                  mensagem com "Voltar atrás"
 │   ├── Medidas.kt                 altura das linhas e lugar das opções
 │   ├── Mola.kt                    contas dos movimentos
@@ -122,7 +124,7 @@ app/src/main/
 └── res/                           telas, cores, textos e desenhos
 app/src/test/                      testes do arrasto, dos movimentos, da previsão, das datas, dos logotipos, das pastas e das telas
 docs/                              documentação
-instaladores/                      um instalador por versão
+instaladores/                      um instalador por versão, menos a 1.7 e a 1.8, que fechavam ao abrir
 ```
 
 ## Como gerar o instalador
@@ -141,8 +143,9 @@ O arquivo sai em `app/build/outputs/apk/debug`. Para rodar os testes, use `./gra
 
 | Versão | O que mudou |
 |---|---|
-| 1.8 | Calendário ao tocar no horário, com feriados nacionais, os de Londrina e datas importantes |
-| 1.7 | Pastas na lista de aplicativos e ícone próprio para cada uma, sempre dentro do contorno de pasta |
+| 1.8.2 | Correção da falha ao abrir e tela de socorro, que mostra o erro e os aplicativos se algo falhar |
+| 1.8 | Calendário ao tocar no horário, com feriados nacionais, os de Londrina e datas importantes. Fechava ao abrir: use a 1.8.2 |
+| 1.7 | Pastas na lista de aplicativos e ícone próprio para cada uma, sempre dentro do contorno de pasta. Fechava ao abrir: use a 1.8.2 |
 | 1.6 | Resposta imediata ao toque, movimentos que podem mudar no meio, busca embaixo, faixa de letras, opções em coluna e ordem do início ao arrastar |
 | 1.5 | Pastas na tela inicial, com criar, editar, desfazer e "Voltar atrás" |
 | 1.4.1 | Logotipos sempre inteiros e nítidos, sem corte nas listas e sem borrão na troca de ícone |
