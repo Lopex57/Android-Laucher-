@@ -1,6 +1,6 @@
 # Documentação do Início
 
-Referente à versão 1.9.
+Referente à versão 1.10.
 
 ## Sumário
 
@@ -50,7 +50,7 @@ O objetivo é reduzir distração: poucos aplicativos à vista, sem cores disput
 
 ### Início
 
-Mostra hora, data, a [previsão do tempo](#previsão-do-tempo) e até cinco itens, que podem ser aplicativos ou [pastas](#pastas). Tocar em uma pasta mostra os aplicativos dela no mesmo lugar. Arrastar para cima abre a lista de aplicativos. Tocar no horário ou na data abre o [calendário](#calendário). Segurar o relógio abre a ajuda dos [aplicativos recentes](#aplicativos-recentes).
+Mostra hora, data, a [previsão do tempo](#previsão-do-tempo) e até cinco itens, que podem ser aplicativos ou [pastas](#pastas). Tocar em uma pasta mostra os aplicativos dela no mesmo lugar. Arrastar para cima abre a lista de aplicativos. Tocar no horário ou na data abre o [calendário](#calendário). Segurar o relógio ou a previsão mostra as opções deles, com a de remover. A ajuda dos [aplicativos recentes](#aplicativos-recentes) fica nas do relógio.
 
 Três avisos podem aparecer embaixo dos itens. Enquanto uma pasta ou o calendário estão abertos, eles saem da tela:
 
@@ -220,7 +220,7 @@ Se o launcher falhar, `Protecao` abre a tela de `Socorro`, que mostra o erro par
 
 ### `EscolhaDeWidget.kt` e `Espelho.kt`
 
-O primeiro monta a tela de escolha, com a imagem de cada widget carregada fora da linha principal e no máximo 12 na memória. O segundo repete o widget segurado por cima da sombra.
+O primeiro monta a tela de escolha, com a imagem de cada widget carregada fora da linha principal e no máximo 12 na memória. O segundo repete o widget segurado, ou só o relógio ou a previsão, por cima da sombra.
 
 ### `Medidas.kt`
 
@@ -482,7 +482,7 @@ O Android reserva uma faixa na borda de baixo da tela para os gestos de início 
 
 Às vezes os recentes param de abrir com qualquer launcher de terceiros. O Google [descreveu um desses casos](https://github.com/LawnchairLauncher/lawnchair/commit/ad3c422f6cf41388ce1221f961d519e3010ba0a8): os pedidos para abrir os recentes ficavam presos em uma fila. Um aplicativo comum não consegue destravá-la.
 
-Segurar o relógio abre uma orientação com um botão para a página do launcher de fábrica, onde fica **Forçar parada**. Reiniciar o celular também costuma resolver.
+Segurar o relógio e tocar em "Corrigir recentes" abre uma orientação com um botão para a página do launcher de fábrica, onde fica **Forçar parada**. Reiniciar o celular também costuma resolver.
 
 ### O que foi descartado
 
@@ -648,6 +648,15 @@ O caminho para adicionar:
 2. O Android pergunta se o launcher pode mostrá-lo. A pergunta não aparece de novo se você permitir sempre.
 3. Se o aplicativo tiver uma tela de configuração obrigatória, ela abre. Desistir em qualquer tela cancela tudo.
 
+### Relógio e previsão
+
+São os widgets do próprio launcher. Já vêm no alto do início, e cada um pode ser removido separado: segure e toque em "Remover". Para trazer de volta, use a lista de widgets, onde os removidos aparecem primeiro, no grupo "Início".
+
+- Com um só, ele continua no lugar de sempre. Sem nenhum, os outros widgets sobem.
+- Eles não mudam de lugar, tamanho nem cor.
+- Sem o relógio, não há como abrir o calendário nem a ajuda dos recentes.
+- Sem a previsão, o launcher para de consultar o Open-Meteo. A cidade continua guardada.
+
 ### Regras
 
 - **Cor:** entram sem cor. O filtro é aplicado sobre o widget pronto, então vale para qualquer aplicativo.
@@ -672,6 +681,7 @@ Em `SharedPreferences`, no arquivo `inicio`:
 | `fundo_aplicado` | Número do papel de parede preto aplicado |
 | `desenho:<chave>` | Desenho escolhido para um aplicativo ou, com o código no lugar da chave, para ficar dentro de uma pasta. Ausente quando é o automático |
 | `widgets` | Os widgets do início, um por linha: número dado pelo Android, altura e se tem cor |
+| `sem_relogio` e `sem_previsao` | Se o relógio e a previsão foram removidos |
 | `widget_pendente` | O widget que espera a sua resposta em outra tela |
 | `widgets_desligados` | Se os widgets estão desligados depois de uma falha |
 | `dicas_de_widget` | Quantas vezes a dica ainda aparece |
@@ -857,7 +867,8 @@ Desde a 1.8.2, a montagem recusa o instalador se restar alguma dessas instruçõ
 | Calendário da 1.8 em celular | Ainda não confirmado |
 | Regras dos widgets | 14 testes automáticos |
 | Widgets ligados às telas | Código do instalador testado em computador, no celular simulado, com widgets de mentira, em 14 situações: autorização, configuração, recusa, encerramento no meio, cores, tamanho, falta de espaço, aplicativo desinstalado, serviço fora do ar e seis tamanhos de tela |
-| Widgets de verdade, como o do Google, em celular | Ainda não confirmados |
+| Remover e trazer de volta o relógio e a previsão | Código do instalador testado em computador, no celular simulado, em 5 situações, uma delas em tela pequena |
+| Widgets de verdade em celular | Um confirmado, o do Claude, em um celular com Android 17 |
 | Tela de socorro | Confirmada em um celular com Android 17: foi ela que trouxe o erro da 1.8 |
 | Pastas da 1.5 e da 1.7 em celular | Ainda não confirmadas |
 | Contas do arrasto | 26 testes automáticos, um deles com 3.000 sequências sorteadas |
@@ -879,6 +890,12 @@ Desde a 1.8.2, a montagem recusa o instalador se restar alguma dessas instruçõ
 Os testes automáticos estão em `app/src/test`. Os demais testes de computador foram feitos à parte.
 
 ## Histórico de versões
+
+### 1.10
+
+- O relógio e a previsão podem ser removidos, cada um separado, e trazidos de volta pela lista de widgets
+- A ajuda dos recentes passou para as opções do relógio
+- O widget segurado não aparece mais com uma sombra dupla
 
 ### 1.9
 

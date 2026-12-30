@@ -34,6 +34,9 @@ class Opcoes(private val camada: Camada, private val inflar: (Int, ViewGroup) ->
     private var topoDaLinha = 0
     private var alturaDaLinha = 0
 
+    /** Um item cresce um pouco. Um widget não, porque o original apareceria em volta da cópia. */
+    private var cresce = true
+
     // Sem isto, a transparência passaria para todos os fundos da mesma cor.
     private val sombra = camada.background.mutate()
 
@@ -69,8 +72,12 @@ class Opcoes(private val camada: Camada, private val inflar: (Int, ViewGroup) ->
      *
      * @param copia a mesma linha, montada de novo, para ficar por cima da sombra
      * @param ponto a altura do dedo, para opções que não são de nenhum item
+     * @param aDireita põe as opções no lado direito, para um item que fica lá
      */
-    fun mostrar(linha: View, copia: View, opcoes: List<Opcao?>, ponto: Int? = null) {
+    fun mostrar(linha: View, copia: View, opcoes: List<Opcao?>, ponto: Int? = null, aDireita: Boolean = false) {
+        val raiz = camada.parent as View
+        val margem = (barra.layoutParams as ViewGroup.MarginLayoutParams).marginStart
+        barra.translationX = if (aDireita) (raiz.width - barra.layoutParams.width - 2 * margem).toFloat() else 0f
         lembrarDoLugar(linha, copia)
         if (ponto != null) {
             topoDaLinha = ponto
@@ -133,6 +140,7 @@ class Opcoes(private val camada: Camada, private val inflar: (Int, ViewGroup) ->
         topoDaLinha = daLinha[1] + linha.top + linha.translationY.toInt() - daRaiz[1] - raiz.paddingTop
         alturaDaLinha = linha.height
 
+        cresce = copia !is Espelho
         copia.setBackgroundResource(R.drawable.capa)
         copia.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         lugarDaCopia.removeAllViews()
@@ -169,7 +177,7 @@ class Opcoes(private val camada: Camada, private val inflar: (Int, ViewGroup) ->
         val quanto = fundo.x.coerceIn(0f, 1f)
         sombra.alpha = (255 * ESCURO * quanto).toInt()
         lugarDaCopia.alpha = quanto
-        lugarDaCopia.scaleX = 1f + 0.02f * quanto
+        lugarDaCopia.scaleX = if (cresce) 1f + 0.02f * quanto else 1f
         lugarDaCopia.scaleY = lugarDaCopia.scaleX
 
         val resto = (if (lugar.acima) 14 else -14) * densidade * (1f - caixa.x)

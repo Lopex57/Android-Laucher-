@@ -1,6 +1,9 @@
 package com.lopex57.inicio
 
-/** Um widget do início. O [id] é o número que o Android deu a ele; a [altura] é em dp. */
+/** Os widgets do próprio launcher, que já vêm no alto do início. */
+enum class Proprio { RELOGIO, PREVISAO }
+
+/** Um widget de outro aplicativo no início. O [id] é o número que o Android deu a ele; a [altura] é em dp. */
 class Widget(val id: Int, val altura: Int, val colorido: Boolean = false)
 
 /** Os widgets do início, de cima para baixo. Cada mudança devolve uma vitrine nova. */

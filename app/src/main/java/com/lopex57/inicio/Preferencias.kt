@@ -45,6 +45,11 @@ class Preferencias(context: Context) {
         get() = Vitrine.ler(dados.getString("widgets", null))
         set(valor) = dados.edit().putString("widgets", valor.guardar()).apply()
 
+    /** O relógio e a previsão já vêm no início, mas podem ser removidos. */
+    fun removido(proprio: Proprio): Boolean = dados.getBoolean("sem_" + proprio.name.lowercase(), false)
+
+    fun remover(proprio: Proprio, sim: Boolean) = dados.edit().putBoolean("sem_" + proprio.name.lowercase(), sim).apply()
+
     /** O widget que ainda espera a resposta de uma tela do Android ou do aplicativo dele. */
     var widgetPendente: Widget?
         get() = Vitrine.ler(dados.getString("widget_pendente", null)).widgets.firstOrNull()

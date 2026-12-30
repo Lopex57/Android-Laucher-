@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O relógio na lista de widgets, para quem o removeu e quer de volta. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:includeFontPadding="false"
+    android:letterSpacing="-0.05"
+    android:textColor="@color/texto"
+    android:textSize="48dp" />
