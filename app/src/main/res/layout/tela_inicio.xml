@@ -209,7 +209,9 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- O vazio acima da lista. Com uma pasta aberta, tocar aqui a fecha. -->
+            <include layout="@layout/calendario" />
+
+            <!-- O vazio acima da lista. Com uma pasta ou o calendário abertos, tocar aqui fecha. -->
             <View
                 android:id="@+id/espaco"
                 android:layout_width="match_parent"

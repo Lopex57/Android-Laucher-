@@ -36,7 +36,9 @@ class Movimento(private val pintar: () -> Unit) : Choreographer.FrameCallback {
         for (mola in andando) mola.passar(tempo)
         andando.removeAll { it.parada }
         rodando = andando.isNotEmpty()
+        // Quem pinta pode começar outro movimento, que já pede o próprio quadro.
+        val segue = rodando
         pintar()
-        if (rodando) quadros.postFrameCallback(this)
+        if (segue) quadros.postFrameCallback(this)
     }
 }

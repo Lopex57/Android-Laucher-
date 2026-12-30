@@ -54,6 +54,7 @@ class MainActivity : Activity() {
     private lateinit var formulario: Formulario
     private lateinit var fileira: Fileira
     private lateinit var pastaNaLista: PastaNaLista
+    private lateinit var calendario: Calendario
     private lateinit var ordem: Ordem
     private lateinit var letras: Letras
     private lateinit var aperto: Aperto
@@ -197,6 +198,7 @@ class MainActivity : Activity() {
         opcoes.fechar(comMovimento = false)
         recado.esconder()
         fecharDias()
+        fecharCalendario(comMovimento = false)
         fecharPasta(comMovimento = false)
         mostrar(Tela.INICIO, comMovimento = false)
         super.onStop()
@@ -213,6 +215,7 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         opcoes.fechar()
         if (tela == Tela.INICIO) fecharDias()
+        fecharCalendario(comMovimento = tela == Tela.INICIO)
         fecharPasta(comMovimento = tela == Tela.INICIO)
         mostrar(Tela.INICIO)
     }
@@ -226,7 +229,7 @@ class MainActivity : Activity() {
             Tela.BUSCA -> if (!fecharPastaDaLista()) mostrar(Tela.INICIO)
             Tela.CIDADE -> mostrar(Tela.INICIO)
             // Sem nada aberto no início, não há para onde voltar.
-            Tela.INICIO -> if (!fecharPasta() && !fecharDias() && !ehPadrao()) super.onBackPressed()
+            Tela.INICIO -> if (!fecharCalendario() && !fecharPasta() && !fecharDias() && !ehPadrao()) super.onBackPressed()
         }
     }
 
@@ -242,9 +245,21 @@ class MainActivity : Activity() {
             aoPintar = { cabecalho.alpha = it }
         )
         espaco = findViewById<View>(R.id.espaco)
-        espaco.setOnClickListener { fecharPasta() }
+        espaco.setOnClickListener { if (!fecharCalendario()) fecharPasta() }
         espaco.isClickable = false
         hora.typeface = letraFina
+        calendario = Calendario(
+            findViewById<View>(R.id.calendario),
+            folga = ViewConfiguration.get(this).scaledTouchSlop,
+            alturaDoDia = dp(alturaDoDia(resources.configuration.screenHeightDp)),
+            comum = letra, forte = letraForte,
+            inflar = { layout, pai -> inflar(layout, pai) },
+            cidade = { clima.cidade }
+        )
+        findViewById<TextView>(R.id.calendario_mes).typeface = letraMedia
+        findViewById<TextView>(R.id.calendario_hoje).typeface = letraMedia
+        hora.setOnClickListener { if (!fecharCalendario()) abrirCalendario() }
+        data.setOnClickListener { if (!fecharCalendario()) abrirCalendario() }
         hora.setOnLongClickListener {
             transicao.desistir()
             recentes.explicar()
@@ -289,9 +304,28 @@ class MainActivity : Activity() {
         val formatoDaData = DateFormat.getBestDateTimePattern(idioma, "EEEEdMMMM")
         data.text = DateFormat.format(formatoDaData, agora).toString()
             .replaceFirstChar { it.titlecase(idioma) }
+        calendario.conferirDia()
         // A cada minuto: a cor do sol acompanha a hora, e a previsão é buscada de hora em hora.
         mostrarTempo()
         clima.talvezBuscar()
+    }
+
+    // ---------- Calendário ----------
+
+    /** Fica no lugar dos itens do início, que voltam quando ele fecha. */
+    private fun abrirCalendario() {
+        fecharDias()
+        recado.esconder()
+        pastaAberta = null
+        calendario.abrir()
+        montarInicio(comMovimento = true)
+    }
+
+    /** Devolve verdadeiro se ele estava aberto. */
+    private fun fecharCalendario(comMovimento: Boolean = true): Boolean {
+        if (!calendario.fechar(comMovimento)) return false
+        montarInicio(comMovimento)
+        return true
     }
 
     // ---------- Previsão do tempo ----------
@@ -360,6 +394,7 @@ class MainActivity : Activity() {
         // Eles e uma pasta não cabem juntos. As linhas e os avisos voltam quando ela fecha,
         // e só vão para a tela depois, então a conta usa a altura que cada um vai ter.
         recado.esconder()
+        fecharCalendario()
         fecharPasta()
         tempoDias.visibility = View.VISIBLE
         ajustarAltura()
@@ -529,6 +564,7 @@ class MainActivity : Activity() {
         }
         montarInicio()
         montarLista()
+        calendario.preparar()
         if (sobreposta == Tela.PASTA || sobreposta == Tela.TROCAR && trocaNaPasta) formulario.receber(todos)
     }
 
@@ -542,20 +578,20 @@ class MainActivity : Activity() {
         if (fileira.arrastando) return
         val aberta = pastaAberta?.let { arrumacao.pasta(it) }
         pastaAberta = aberta?.codigo
-        espaco.isClickable = aberta != null
+        espaco.isClickable = aberta != null || calendario.aberto
         val avisos = findViewById<View>(R.id.avisos)
         val avisosAntes = if (avisos.visibility == View.VISIBLE) quantosAvisos() else 0
-        avisos.visibility = if (aberta != null) View.GONE else View.VISIBLE
+        avisos.visibility = if (aberta != null || calendario.aberto) View.GONE else View.VISIBLE
 
         val porChave = todos.associateBy { it.chave }
         val itens = when {
-            todos.isEmpty() -> emptyList()
+            todos.isEmpty() || calendario.aberto -> emptyList()
             aberta != null -> itensDaPasta(aberta) { fecharPasta() }
             else -> arrumacao.itens.mapNotNull { chave ->
                 arrumacao.pasta(chave)?.let { pasta -> itemDaPasta(pasta) { abrirPasta(pasta) } } ?: porChave[chave]?.let { itemDoAplicativo(it) }
             }
         }
-        fileira.altura = alturaDasLinhas(itens.size)
+        if (!calendario.aberto) fileira.altura = alturaDasLinhas(itens.size)
         fileira.mostrar(itens, comMovimento, pasta, abre = aberta != null, desceu = (avisosAntes - avisosAMostra()) * dp(48))
     }
 
@@ -627,9 +663,9 @@ class MainActivity : Activity() {
         fileira.altura = alturaDasLinhas(fileira.quantos)
     }
 
-    /** Com uma pasta aberta, eles dão lugar aos aplicativos dela. */
+    /** Com uma pasta ou o calendário abertos, eles dão lugar. */
     private fun avisosAMostra(): Int =
-        if (pastaAberta != null) 0 else quantosAvisos()
+        if (pastaAberta != null || calendario.aberto) 0 else quantosAvisos()
 
     private fun quantosAvisos(): Int = AVISOS.count { findViewById<View>(it).visibility == View.VISIBLE }
 
@@ -957,7 +993,8 @@ class MainActivity : Activity() {
      */
     override fun dispatchTouchEvent(toque: MotionEvent): Boolean {
         if (ordem.tratar(toque)) return true
-        val livre = sobreposta == null && !opcoes.abertas && pastaNaLista.aberta == null && !letras.contem(toque)
+        if (tela == Tela.INICIO && !opcoes.abertas && calendario.tratar(toque) { largarToque(toque) }) return true
+        val livre = sobreposta == null && !opcoes.abertas && pastaNaLista.aberta == null && !letras.contem(toque) && !calendario.rola(toque)
         val moveu = transicao.tratar(toque, livre)
         if (moveu) aperto.soltar() else aperto.tratar(toque)
         return moveu || super.dispatchTouchEvent(toque)
@@ -971,6 +1008,13 @@ class MainActivity : Activity() {
         cancelamento.recycle()
     }
 
+    /** O dedo passou a arrastar o calendário: ninguém mais responde a ele. */
+    private fun largarToque(toque: MotionEvent) {
+        cancelarToque(toque)
+        transicao.desistir()
+        aperto.soltar()
+    }
+
     /** O que dá trabalho fica para depois do movimento, com a tela já escondida. */
     private fun aoPararTransicao(aberta: Boolean, comDedo: Boolean) {
         if (!aberta) {
@@ -982,6 +1026,7 @@ class MainActivity : Activity() {
             if (lista.canScrollList(-1)) lista.setSelection(0)
             return
         }
+        fecharCalendario(comMovimento = false)
         fecharPasta(comMovimento = false)
         // O teclado só abre ao tocar no campo, para a lista aparecer inteira.
         findViewById<View>(R.id.busca).requestFocus()

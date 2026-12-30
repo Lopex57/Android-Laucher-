@@ -38,6 +38,15 @@ fun alturaNaLista(telaEmDp: Int, linhas: Int): Int =
     if (linhas == 0) LINHA_DA_LISTA
     else ((telaEmDp - FORA_DA_ABERTA) / linhas).coerceIn(MENOR_LINHA, LINHA_DA_LISTA)
 
+/**
+ * A altura de cada dia do calendário, em dp. Em telas baixas eles encolhem, para sobrar
+ * lugar embaixo para as datas do mês. É a mesma em todos os meses, com cinco semanas ou seis.
+ */
+fun alturaDoDia(telaEmDp: Int): Int = ((telaEmDp - FORA_DOS_DIAS) / 6).coerceIn(32, 50)
+
+/** O relógio, os títulos do calendário, três datas, as margens e as barras do Android, em dp. */
+private const val FORA_DOS_DIAS = 538
+
 /** A mesma altura do item_app.xml. */
 const val LINHA_DA_LISTA = 60
 
