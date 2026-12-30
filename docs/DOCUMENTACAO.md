@@ -1,6 +1,6 @@
 # Documentação do Início
 
-Referente à versão 1.7.
+Referente à versão 1.8.
 
 ## Sumário
 
@@ -18,15 +18,16 @@ Referente à versão 1.7.
 11. [Pastas](#pastas)
 12. [Fundo preto](#fundo-preto)
 13. [Previsão do tempo](#previsão-do-tempo)
-14. [O que fica salvo](#o-que-fica-salvo)
-15. [Visual](#visual)
-16. [Desempenho](#desempenho)
-17. [Permissões e privacidade](#permissões-e-privacidade)
-18. [Geração do instalador](#geração-do-instalador)
-19. [Como fazer mudanças comuns](#como-fazer-mudanças-comuns)
-20. [Limitações conhecidas](#limitações-conhecidas)
-21. [O que foi testado](#o-que-foi-testado)
-22. [Histórico de versões](#histórico-de-versões)
+14. [Calendário](#calendário)
+15. [O que fica salvo](#o-que-fica-salvo)
+16. [Visual](#visual)
+17. [Desempenho](#desempenho)
+18. [Permissões e privacidade](#permissões-e-privacidade)
+19. [Geração do instalador](#geração-do-instalador)
+20. [Como fazer mudanças comuns](#como-fazer-mudanças-comuns)
+21. [Limitações conhecidas](#limitações-conhecidas)
+22. [O que foi testado](#o-que-foi-testado)
+23. [Histórico de versões](#histórico-de-versões)
 
 ## Objetivo e decisões
 
@@ -48,9 +49,9 @@ O objetivo é reduzir distração: poucos aplicativos à vista, sem cores disput
 
 ### Início
 
-Mostra hora, data, a [previsão do tempo](#previsão-do-tempo) e até cinco itens, que podem ser aplicativos ou [pastas](#pastas). Tocar em uma pasta mostra os aplicativos dela no mesmo lugar. Arrastar para cima abre a lista de aplicativos. Segurar o relógio abre a ajuda dos [aplicativos recentes](#aplicativos-recentes).
+Mostra hora, data, a [previsão do tempo](#previsão-do-tempo) e até cinco itens, que podem ser aplicativos ou [pastas](#pastas). Tocar em uma pasta mostra os aplicativos dela no mesmo lugar. Arrastar para cima abre a lista de aplicativos. Tocar no horário ou na data abre o [calendário](#calendário). Segurar o relógio abre a ajuda dos [aplicativos recentes](#aplicativos-recentes).
 
-Três avisos podem aparecer embaixo dos itens. Enquanto uma pasta está aberta, eles dão lugar aos aplicativos dela:
+Três avisos podem aparecer embaixo dos itens. Enquanto uma pasta ou o calendário estão abertos, eles saem da tela:
 
 | Aviso | Quando aparece |
 |---|---|
@@ -86,14 +87,15 @@ Tem o ícone, que abre a escolha dos desenhos, o nome da pasta, a lista de aplic
 | Puxar a lista para baixo | Rola até o topo e, continuando, vai para o início |
 | Voltar com as opções abertas | Só fecha as opções |
 | Voltar com uma pasta aberta, no início ou na lista | Fecha a pasta |
+| Voltar com o calendário aberto | Fecha o calendário |
 | Voltar ao escolher o ícone de uma pasta que está sendo criada | Volta para a criação, sem trocar o ícone |
 | Voltar ao criar ou editar uma pasta | Volta para a tela de onde ela foi aberta, sem salvar |
 | Arrastar para cima com uma pasta aberta | Abre a lista. Na volta, a pasta está fechada |
 | Voltar na troca de ícone | Volta para a tela de onde ela foi aberta |
 | Voltar na lista | Vai para o início |
 | Voltar no início | Nada acontece, se for a tela inicial padrão |
-| Botão ou gesto de início | Vai para o início e fecha a pasta |
-| Sair para outro aplicativo | A tela volta para o início, a pasta fecha e a busca é limpa |
+| Botão ou gesto de início | Vai para o início e fecha a pasta ou o calendário |
+| Sair para outro aplicativo | A tela volta para o início, a pasta e o calendário fecham e a busca é limpa |
 
 ## Como o Android reconhece o launcher
 
@@ -160,6 +162,7 @@ A tela inicial e tudo o que responde a toques.
 | `abrirPasta`, `fecharPasta` | Pedem à `Fileira` os itens da pasta ou os do início |
 | `montarLista` | Põe na lista as pastas e os aplicativos soltos, e atualiza a pasta que estiver aberta nela |
 | `abrirPastaDaLista`, `fecharPastaDaLista` | Pedem à `PastaNaLista` o caminho de ida e o de volta |
+| `abrirCalendario`, `fecharCalendario` | Trocam os itens do início pelo calendário e de volta |
 | `filtrar`, `fecharBusca` | Aplicam e limpam a busca |
 | `prepararToques` | Liga a resposta ao toque e a mudança de ordem |
 | `onRestart` | Faz o início terminar de chegar quando você volta de um aplicativo |
@@ -198,9 +201,17 @@ Uma pasta aberta na lista. Esconde a linha de verdade, põe uma igual por cima, 
 
 A mensagem curta que aparece depois de uma mudança. Some em seis segundos, e só existe uma por vez.
 
+### `Calendario.kt`
+
+O calendário que abre ao tocar no horário. Preenche os dias e as datas do mês e troca de mês pelas setas ou ao arrastar para o lado. As vistas dos dias são montadas uma vez, logo depois da lista de aplicativos, e reaproveitadas em todos os meses.
+
+### `Datas.kt`
+
+Os feriados e as outras datas de qualquer ano, sem nada do Android. Explicado em [Calendário](#calendário).
+
 ### `Medidas.kt`
 
-Contas de posição, sem nada do Android: onde as opções começam, em que lugar cai um item arrastado e a altura das linhas do início.
+Contas de posição, sem nada do Android: onde as opções começam, em que lugar cai um item arrastado e a altura das linhas do início, da lista e dos dias do calendário.
 
 ### `Mola.kt` e `Movimento.kt`
 
@@ -582,6 +593,32 @@ Os desenhos estão em `res/drawable/tempo_*.xml` e foram gerados a partir da pr�
 
 O Open-Meteo não pede chave nem cadastro e é gratuito para uso pessoal sem anúncios, até 10.000 pedidos por dia. Os dados usam a licença CC BY 4.0, que exige o crédito na tela. Segundo os [termos do serviço](https://open-meteo.com/en/terms), ele pode registrar o endereço de internet de quem pede.
 
+## Calendário
+
+Abre ao tocar no horário ou na data, no lugar dos itens do início. Tocar de novo, usar o voltar ou tocar no vazio fecha. A semana começa na segunda.
+
+| Marca | Significado |
+|---|---|
+| Círculo branco | Hoje. Muda sozinho à meia-noite |
+| Ponto cheio e número forte | Feriado nacional ou da cidade |
+| Ponto vazado | Ponto facultativo ou data comemorativa |
+| Contorno | O dia tocado. Se ele tiver uma data, as outras da lista ficam apagadas |
+
+As setas ou um arrasto para o lado trocam de mês, e **Hoje** volta para o mês atual. Embaixo ficam as datas do mês, com o nome e o tipo. Arrastar para cima continua abrindo a lista de aplicativos.
+
+### De onde vêm as datas
+
+Nada é buscado na internet. As que têm dia fixo estão escritas em `Datas.kt`, e as que mudam saem de duas contas:
+
+- **Pela Páscoa:** Carnaval (48 e 47 dias antes), Cinzas, Sexta-feira Santa, Corpus Christi (60 dias depois) e o padroeiro de Londrina (68 dias depois).
+- **Pelo segundo domingo do mês:** Dia das Mães, em maio, e Dia dos Pais, em agosto.
+
+Os pontos facultativos são os mais comuns. Cada governo publica os seus todo ano, e alguns podem ser diferentes.
+
+### Feriados da cidade
+
+A cidade é a mesma da previsão do tempo. Por enquanto só Londrina, no Paraná, tem feriados próprios: o padroeiro e o aniversário da cidade. Com outra cidade, ou sem nenhuma, aparecem só as datas nacionais.
+
 ## O que fica salvo
 
 Em `SharedPreferences`, no arquivo `inicio`:
@@ -687,7 +724,7 @@ Para publicar em uma loja, crie uma chave própria e guarde-a em lugar seguro.
 ./gradlew test
 ```
 
-Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do arrasto, `FluidezTest`, dos movimentos e da faixa de letras, `TempoTest`, da previsão, `LogotipoTest`, da conversão dos ícones, `PastasTest`, das regras das pastas, e `TelasTest`, que confere se alguma tela voltou a cortar um ícone, esticar uma imagem ou perder toques. Eles usam JUnit, que não vai para o instalador.
+Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do arrasto, `FluidezTest`, dos movimentos e da faixa de letras, `TempoTest`, da previsão, `DatasTest`, do calendário, `LogotipoTest`, da conversão dos ícones, `PastasTest`, das regras das pastas, e `TelasTest`, que confere se alguma tela voltou a cortar um ícone, esticar uma imagem ou perder toques. Eles usam JUnit, que não vai para o instalador.
 
 ### Nova versão
 
@@ -715,6 +752,8 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 
 **Mudar o jeito do arrasto.** A distância e a velocidade mínima ficam no fim de `Transicao.kt`. A rapidez com que a tela termina o movimento é `TEMPO`, no fim de `Gaveta.kt`: quanto menor, mais rápido.
 
+**Acrescentar um feriado ou outra cidade.** As datas estão em `datasDoAno`, em `Datas.kt`. Para outra cidade, acrescente a lista dela ao lado da de Londrina. Rode os testes: `DatasTest` confere os feriados nacionais e as datas que mudam de ano para ano.
+
 **Acrescentar um desenho.** Crie `desenho_nome.xml` e `pasta_nome.xml` em `res/drawable`, copiando um par que já existe, e ponha uma linha em `Desenho.kt`. O teste `oIconeDaPastaMostraSempreAPasta` confere se os dois combinam e quantos são.
 
 **Reconhecer mais um tipo de aplicativo.** Acrescente o desenho e o chamado correspondente em `TIPOS`, no fim de `Catalogo.kt`.
@@ -735,6 +774,7 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 - Se o launcher de fábrica travar, os recentes não abrem até ele ser parado ou o celular reiniciar.
 - Aplicativos do perfil de trabalho aparecem sem marca que os diferencie.
 - Os textos existem só em português.
+- O calendário só tem os feriados municipais de Londrina, não mostra os estaduais e não deixa anotar datas próprias.
 - A previsão usa sempre graus Celsius.
 - A cidade é escolhida pelo nome; não há como usar a localização do celular.
 - Sem internet, a previsão para de ser atualizada e, depois de três horas, mostra só a máxima e a mínima.
@@ -756,6 +796,9 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 | Pastas ligadas às telas | Código do instalador testado em computador, em um celular simulado que monta as telas do próprio aplicativo e recebe toques, em 32 situações: criar, editar, desfazer, voltar atrás, limites, aplicativo desinstalado, atualização vinda da 1.4.1 e seis tamanhos de tela |
 | Textos cortados ou espremidos | Procurados em todas as telas, em sete combinações de tamanho de tela e de letra. Só a data ganha reticências, nas telas estreitas ou com letra grande |
 | Pastas na lista | Código do instalador testado em computador, no celular simulado, em 20 situações: caminho da pasta quadro a quadro, todos os jeitos de fechar, interrupção no meio, criação com ícone, busca, faixa de letras, muitas pastas, aplicativo desinstalado e cinco tamanhos de tela |
+| Datas do calendário | 7 testes automáticos: Páscoa de 1900 a 2199, feriados nacionais, datas móveis de 2026 e 2027, Londrina e outras cidades |
+| Calendário ligado às telas | Código do instalador testado em computador, no celular simulado, em 16 situações: três anos de meses, um por um, toques seguidos, arrasto, troca de cidade, previsão e pasta abertas, seis tamanhos de tela e 40 sequências de toques sorteadas |
+| Calendário da 1.8 em celular | Ainda não confirmado |
 | Pastas da 1.5 e da 1.7 em celular | Ainda não confirmadas |
 | Contas do arrasto | 26 testes automáticos, um deles com 3.000 sequências sorteadas |
 | Arrasto ligado às telas | Código do instalador testado em computador, com um Android simulado, em 21 situações |
@@ -776,6 +819,13 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 Os testes automáticos estão em `app/src/test`. Os demais testes de computador foram feitos à parte.
 
 ## Histórico de versões
+
+### 1.8
+
+- Calendário ao tocar no horário ou na data, no lugar dos itens do início
+- Hoje em um círculo branco, com a semana começando na segunda
+- Feriados nacionais, os de Londrina, pontos facultativos e datas comemorativas, calculados para qualquer ano sem internet
+- Troca de mês pelas setas ou arrastando para o lado
 
 ### 1.7
 

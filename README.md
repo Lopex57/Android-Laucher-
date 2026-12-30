@@ -5,7 +5,7 @@ Launcher minimalista para Android, feito para reduzir distração. Substitui a t
 - Android 8.0 ou mais novo
 - Kotlin, sem nenhuma biblioteca externa
 - Internet só para a previsão, no [Open-Meteo](https://open-meteo.com), com a cidade que você digita. Sem acesso à localização, contatos ou arquivos
-- Instalador com cerca de 380 KB
+- Instalador com cerca de 400 KB
 
 Para os detalhes de cada parte, veja a [documentação completa](docs/DOCUMENTACAO.md).
 
@@ -26,6 +26,8 @@ Para os detalhes de cada parte, veja a [documentação completa](docs/DOCUMENTAC
 | Pôr em uma pasta que já existe | Segurar o aplicativo e escolher "Pôr em pasta" |
 | Mudar o ícone, o nome ou os aplicativos de uma pasta, pôr no início ou desfazer | Segurar a pasta |
 | Desistir depois de mudar um aplicativo de lugar ou desfazer uma pasta | Tocar em "Voltar atrás", que aparece por seis segundos |
+| Ver o calendário, com os feriados e as datas importantes | Tocar no horário ou na data. Tocar de novo fecha |
+| Trocar de mês no calendário | Arrastar para o lado ou tocar nas setas |
 | Escolher a cidade da previsão | Tocar na previsão, à direita do relógio |
 | Ver os próximos cinco dias | Tocar na previsão. Tocar de novo fecha |
 | Trocar a cidade | Abrir os próximos dias e tocar no nome da cidade |
@@ -73,6 +75,7 @@ flowchart LR
 9. **`Opcoes`** mostra as opções e a pergunta "em qual pasta?", **`Formulario`** é a tela de criar e editar uma pasta, e **`Recado`** traz o "Voltar atrás".
 10. **`Mola`** faz as contas de cada movimento, e **`Movimento`** as leva para o ritmo da tela. **`Aperto`** responde ao toque, **`Fileira`** desliza os itens do início, **`PastaNaLista`** abre as pastas na lista, **`Ordem`** muda a ordem deles, **`Letras`** cuida da faixa de letras e **`Teclado`** faz o campo de busca subir junto com o teclado.
 11. **`Clima`** busca a previsão e as cidades, e **`Tempo`** decide o que mostrar e com que desenho. **`Json`** lê as respostas.
+12. **`Calendario`** abre ao tocar no horário, e **`Datas`** calcula os feriados de cada ano.
 
 A lista só é refeita quando um aplicativo é instalado, atualizado ou removido. O relógio só é atualizado enquanto a tela inicial está visível, e a previsão é buscada no máximo uma vez por hora, também só com ela visível.
 
@@ -109,13 +112,15 @@ app/src/main/
 │   ├── FundoPreto.kt              papel de parede preto
 │   ├── Clima.kt                   busca da previsão e das cidades
 │   ├── Tempo.kt                   regras da previsão
+│   ├── Calendario.kt             calendário que abre ao tocar no horário
+│   ├── Datas.kt                  feriados e outras datas
 │   ├── Json.kt                    leitura das respostas
 │   ├── Desenho.kt                 desenhos dos aplicativos e das pastas
 │   ├── Preferencias.kt            o que fica salvo
 │   ├── Texto.kt                   comparação de nomes e regras da busca
 │   └── Modelo.kt                  dados de um aplicativo
 └── res/                           telas, cores, textos e desenhos
-app/src/test/                      testes do arrasto, dos movimentos, da previsão, dos logotipos, das pastas e das telas
+app/src/test/                      testes do arrasto, dos movimentos, da previsão, das datas, dos logotipos, das pastas e das telas
 docs/                              documentação
 instaladores/                      um instalador por versão
 ```
@@ -136,6 +141,7 @@ O arquivo sai em `app/build/outputs/apk/debug`. Para rodar os testes, use `./gra
 
 | Versão | O que mudou |
 |---|---|
+| 1.8 | Calendário ao tocar no horário, com feriados nacionais, os de Londrina e datas importantes |
 | 1.7 | Pastas na lista de aplicativos e ícone próprio para cada uma, sempre dentro do contorno de pasta |
 | 1.6 | Resposta imediata ao toque, movimentos que podem mudar no meio, busca embaixo, faixa de letras, opções em coluna e ordem do início ao arrastar |
 | 1.5 | Pastas na tela inicial, com criar, editar, desfazer e "Voltar atrás" |

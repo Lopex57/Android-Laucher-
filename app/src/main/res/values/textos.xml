@@ -32,6 +32,19 @@
     <string name="tempo_credito">Dados: Open-Meteo</string>
     <string name="tempo_indisponivel">Previsão indisponível agora</string>
 
+    <!-- Calendário -->
+    <string name="hoje">Hoje</string>
+    <string name="mes_anterior">Mês anterior</string>
+    <string name="proximo_mes">Próximo mês</string>
+    <string name="sem_datas">Nenhum feriado neste mês</string>
+    <string name="seg">seg</string>
+    <string name="ter">ter</string>
+    <string name="qua">qua</string>
+    <string name="qui">qui</string>
+    <string name="sex">sex</string>
+    <string name="sab">sáb</string>
+    <string name="dom">dom</string>
+
     <!-- Opções ao segurar um item -->
     <string name="opcao_por_no_inicio">Pôr no início</string>
     <string name="opcao_tirar_do_inicio">Tirar do início</string>

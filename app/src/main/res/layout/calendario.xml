@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Abre ao tocar no horário, no lugar dos itens do início. Os dias são postos por Calendario.kt. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/calendario"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="16dp"
+    android:clipChildren="false"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginEnd="-12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/calendario_mes"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textColor="@color/texto"
+            android:textSize="22dp" />
+
+        <TextView
+            android:id="@+id/calendario_ano"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="7dp"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:textColor="@color/texto_suave"
+            android:textSize="22dp" />
+
+        <TextView
+            android:id="@+id/calendario_hoje"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="@string/hoje"
+            android:textColor="@color/texto"
+            android:textSize="15dp"
+            android:visibility="gone" />
+
+        <ImageButton
+            android:id="@+id/calendario_antes"
+            android:layout_width="44dp"
+            android:layout_height="48dp"
+            android:background="@null"
+            android:contentDescription="@string/mes_anterior"
+            android:src="@drawable/ic_antes" />
+
+        <ImageButton
+            android:id="@+id/calendario_depois"
+            android:layout_width="44dp"
+            android:layout_height="48dp"
+            android:background="@null"
+            android:contentDescription="@string/proximo_mes"
+            android:src="@drawable/ic_depois" />
+    </LinearLayout>
+
+    <!-- Os dias começam 8 dp antes da margem, para os números alinharem com o resto. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="-8dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="-8dp"
+        android:layout_marginBottom="6dp"
+        android:importantForAccessibility="noHideDescendants"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/seg"
+            android:textColor="@color/texto_suave"
+            android:textSize="13dp" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/ter"
+            android:textColor="@color/texto_suave"
+            android:textSize="13dp" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/qua"
+            android:textColor="@color/texto_suave"
+            android:textSize="13dp" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/qui"
+            android:textColor="@color/texto_suave"
+            android:textSize="13dp" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/sex"
+            android:textColor="@color/texto_suave"
+            android:textSize="13dp" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/sab"
+            android:textColor="@color/texto_suave"
+            android:textSize="13dp" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/dom"
+            android:textColor="@color/texto_suave"
+            android:textSize="13dp" />
+    </LinearLayout>
+
+    <!-- O que muda ao trocar de mês. -->
+    <LinearLayout
+        android:id="@+id/calendario_folha"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/calendario_dias"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="-8dp"
+            android:layout_marginEnd="-8dp"
+            android:orientation="vertical" />
+
+        <ScrollView
+            android:id="@+id/calendario_rolagem"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/calendario_datas"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+    </LinearLayout>
+</LinearLayout>
