@@ -922,7 +922,7 @@ class MainActivity : Activity() {
         override fun getViewTypeCount(): Int = 2
         override fun getItemViewType(posicao: Int): Int = if (isEnabled(posicao)) 0 else 1
         override fun areAllItemsEnabled(): Boolean = false
-        override fun isEnabled(posicao: Int): Boolean = entradas()[posicao].let { it.app != null || it.pasta != null }
+        override fun isEnabled(posicao: Int): Boolean = entradas().getOrNull(posicao).let { it == null || it.app != null || it.pasta != null }
 
         override fun getView(posicao: Int, reaproveitada: View?, pai: ViewGroup?): View {
             if (!isEnabled(posicao)) return reaproveitada ?: inflar(R.layout.item_vao, pai)

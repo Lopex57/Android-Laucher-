@@ -32,6 +32,14 @@
     <string name="tempo_credito">Dados: Open-Meteo</string>
     <string name="tempo_indisponivel">Previsão indisponível agora</string>
 
+    <!-- Tela de socorro -->
+    <string name="socorro_titulo">O Início encontrou um erro</string>
+    <string name="socorro_texto">Toque em Copiar o erro e cole na conversa com quem cuida do launcher. Enquanto isso, seus aplicativos estão aqui embaixo.</string>
+    <string name="socorro_copiar">→ Copiar o erro</string>
+    <string name="socorro_copiado">✓ Erro copiado</string>
+    <string name="socorro_tentar">→ Tentar abrir o Início de novo</string>
+    <string name="socorro_outra">→ Escolher outra tela inicial</string>
+
     <!-- Calendário -->
     <string name="hoje">Hoje</string>
     <string name="mes_anterior">Mês anterior</string>
