@@ -11,5 +11,6 @@
     <include layout="@layout/tela_trocar" />
     <include layout="@layout/tela_cidade" />
     <include layout="@layout/tela_pasta" />
+    <include layout="@layout/tela_widgets" />
     <include layout="@layout/opcoes" />
 </FrameLayout>

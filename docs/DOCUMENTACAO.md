@@ -1,6 +1,6 @@
 # Documentação do Início
 
-Referente à versão 1.8.2.
+Referente à versão 1.9.
 
 ## Sumário
 
@@ -19,15 +19,16 @@ Referente à versão 1.8.2.
 12. [Fundo preto](#fundo-preto)
 13. [Previsão do tempo](#previsão-do-tempo)
 14. [Calendário](#calendário)
-15. [O que fica salvo](#o-que-fica-salvo)
-16. [Visual](#visual)
-17. [Desempenho](#desempenho)
-18. [Permissões e privacidade](#permissões-e-privacidade)
-19. [Geração do instalador](#geração-do-instalador)
-20. [Como fazer mudanças comuns](#como-fazer-mudanças-comuns)
-21. [Limitações conhecidas](#limitações-conhecidas)
-22. [O que foi testado](#o-que-foi-testado)
-23. [Histórico de versões](#histórico-de-versões)
+15. [Widgets](#widgets)
+16. [O que fica salvo](#o-que-fica-salvo)
+17. [Visual](#visual)
+18. [Desempenho](#desempenho)
+19. [Permissões e privacidade](#permissões-e-privacidade)
+20. [Geração do instalador](#geração-do-instalador)
+21. [Como fazer mudanças comuns](#como-fazer-mudanças-comuns)
+22. [Limitações conhecidas](#limitações-conhecidas)
+23. [O que foi testado](#o-que-foi-testado)
+24. [Histórico de versões](#histórico-de-versões)
 
 ## Objetivo e decisões
 
@@ -212,6 +213,14 @@ Os feriados e as outras datas de qualquer ano, sem nada do Android. Explicado em
 ### `Protecao.kt` e `Socorro.kt`
 
 Se o launcher falhar, `Protecao` abre a tela de `Socorro`, que mostra o erro para copiar e a lista de aplicativos, para o celular continuar em uso. Ela roda em outro processo e não usa nada das outras telas, porque o defeito pode estar em qualquer uma. O texto do erro traz a versão, o modelo do celular, a versão do Android e o caminho no código, e só sai do celular se você o copiar.
+
+### `Widgets.kt`, `Vitrine.kt` e `Prateleira.kt`
+
+`Widgets` conversa com o serviço de widgets do Android: pede o número, a autorização e a vista de cada um, e cuida de segurar e mudar o tamanho. `Vitrine` guarda a lista e tem as contas de altura, que os testes conferem. `Prateleira` empilha os widgets no espaço que há. Toda chamada ao serviço passa por `tentar`, porque uma falha de outro aplicativo não pode derrubar a tela inicial.
+
+### `EscolhaDeWidget.kt` e `Espelho.kt`
+
+O primeiro monta a tela de escolha, com a imagem de cada widget carregada fora da linha principal e no máximo 12 na memória. O segundo repete o widget segurado por cima da sombra.
 
 ### `Medidas.kt`
 
@@ -623,6 +632,33 @@ Os pontos facultativos são os mais comuns. Cada governo publica os seus todo an
 
 A cidade é a mesma da previsão do tempo. Por enquanto só Londrina, no Paraná, tem feriados próprios: o padroeiro e o aniversário da cidade. Com outra cidade, ou sem nenhuma, aparecem só as datas nacionais.
 
+## Widgets
+
+Ficam no vazio entre a data e os itens, na largura da tela, um embaixo do outro. Quem não adicionar nenhum continua com o início como era: a dica "Segure aqui para adicionar um widget" some depois do primeiro uso do gesto ou de dez aberturas.
+
+| O que fazer | Como |
+|---|---|
+| Adicionar | Segurar o espaço vazio, tocar em "Adicionar widget" e escolher |
+| Usar | Tocar nele. Arrastar para cima abre a lista de aplicativos, menos em uma parte do widget que rola |
+| Mudar | Segurar o widget: cores, tamanho, configurar (se o aplicativo permitir), adicionar outro e remover |
+
+O caminho para adicionar:
+
+1. O launcher confere se há espaço. O widget entra na altura que o aplicativo sugere, ou menor, até o mínimo que ele aceita.
+2. O Android pergunta se o launcher pode mostrá-lo. A pergunta não aparece de novo se você permitir sempre.
+3. Se o aplicativo tiver uma tela de configuração obrigatória, ela abre. Desistir em qualquer tela cancela tudo.
+
+### Regras
+
+- **Cor:** entram sem cor. O filtro é aplicado sobre o widget pronto, então vale para qualquer aplicativo.
+- **Tamanho:** só a altura muda, em passos de 8 dp, entre o mínimo do aplicativo e o espaço livre. O aplicativo é avisado do tamanho novo quando você termina.
+- **Pouco espaço:** com mais itens ou avisos no início, todos encolhem um pouco, até o mínimo de cada um. Os que não couberem somem e voltam quando houver lugar. Nada é apagado.
+- **Outras telas:** uma pasta, o calendário e os próximos dias tomam o lugar deles enquanto estão abertos.
+- **Remover:** dá para voltar atrás por seis segundos. O Android só apaga o widget quando você sai do início.
+- **Depois de uma falha do launcher:** eles ficam desligados, para um widget com defeito não impedir o uso do celular. Segure o espaço vazio e toque em "Ligar os widgets".
+
+O desenho e os dados de cada widget são do aplicativo que o criou. O launcher só pede as atualizações com a tela inicial à mostra.
+
 ## O que fica salvo
 
 Em `SharedPreferences`, no arquivo `inicio`:
@@ -635,6 +671,10 @@ Em `SharedPreferences`, no arquivo `inicio`:
 | `dispensou_fundo` | Se o aviso do fundo preto foi dispensado |
 | `fundo_aplicado` | Número do papel de parede preto aplicado |
 | `desenho:<chave>` | Desenho escolhido para um aplicativo ou, com o código no lugar da chave, para ficar dentro de uma pasta. Ausente quando é o automático |
+| `widgets` | Os widgets do início, um por linha: número dado pelo Android, altura e se tem cor |
+| `widget_pendente` | O widget que espera a sua resposta em outra tela |
+| `widgets_desligados` | Se os widgets estão desligados depois de uma falha |
+| `dicas_de_widget` | Quantas vezes a dica ainda aparece |
 | `cidade` | Nome, estado e país, latitude e longitude da cidade da previsão |
 | `previsao` | A última resposta do Open-Meteo que deu certo, como veio |
 | `previsao_em` | Quando essa resposta chegou |
@@ -680,20 +720,22 @@ As cores dos desenhos do tempo estão em [Previsão do tempo](#cores). São as �
 - As imagens dos ícones ocupam cerca de 6 MB de memória a cada 100 aplicativos, 28% menos que na 1.4.
 - Os movimentos só mudam posição, tamanho e transparência, que a placa de vídeo aplica sem montar a tela de novo. Com tudo parado, nada roda.
 - Não há desfoque em nenhuma tela.
+- Cada widget ocupa memória e se atualiza no ritmo do aplicativo dele. Fora da tela inicial, o launcher para de receber as atualizações.
 
 Parte da experiência não depende deste código. A tela de aplicativos recentes e as animações de abrir e fechar costumam pertencer ao launcher de fábrica, e o comportamento varia conforme a marca.
 
 ## Permissões e privacidade
 
-Desde a 1.4 há três permissões. As três são liberadas na instalação, sem pergunta, e nenhuma dá acesso a dados pessoais.
+São quatro permissões. As três primeiras são liberadas na instalação, sem pergunta, e nenhuma dá acesso a dados pessoais.
 
 | Permissão | Para que serve |
 |---|---|
 | `INTERNET` | Buscar a previsão do tempo e as cidades no Open-Meteo |
 | `SET_WALLPAPER` | Botão "Usar fundo preto" |
 | `REQUEST_DELETE_PACKAGES` | Abrir a confirmação de exclusão. Não permite excluir sem você confirmar |
+| `BIND_APPWIDGET` | Mostrar widgets sem perguntar. O Android não a concede a launchers instalados à parte, então ele pergunta a cada widget, até você permitir sempre |
 
-- A internet só é usada para os dois pedidos descritos em [O que é enviado](#o-que-é-enviado). Nenhum outro dado sai do celular.
+- A internet só é usada para os dois pedidos descritos em [O que é enviado](#o-que-é-enviado). Nenhum outro dado sai do celular. Os widgets são dos aplicativos deles, que usam a internet por conta própria.
 - A localização do celular não é usada: a cidade é a que você digita.
 - A lista de aplicativos instalados é lida, usada na tela e não é gravada. Ficam no celular apenas os ícones convertidos, cujos nomes de arquivo identificam o aplicativo.
 - `allowBackup` está ligado: se a cópia de segurança do Android estiver ativa, os itens do início, as pastas e os ícones escolhidos podem ir junto. Para impedir, troque para `false` no `AndroidManifest.xml`.
@@ -728,7 +770,7 @@ Para publicar em uma loja, crie uma chave própria e guarde-a em lugar seguro.
 ./gradlew test
 ```
 
-Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do arrasto, `FluidezTest`, dos movimentos e da faixa de letras, `TempoTest`, da previsão, `DatasTest`, do calendário, `LogotipoTest`, da conversão dos ícones, `PastasTest`, das regras das pastas, e `TelasTest`, que confere se alguma tela voltou a cortar um ícone, esticar uma imagem ou perder toques. Eles usam JUnit, que não vai para o instalador.
+Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do arrasto, `FluidezTest`, dos movimentos e da faixa de letras, `TempoTest`, da previsão, `DatasTest`, do calendário, `WidgetsTest`, das regras dos widgets, `LogotipoTest`, da conversão dos ícones, `PastasTest`, das regras das pastas, e `TelasTest`, que confere se alguma tela voltou a cortar um ícone, esticar uma imagem ou perder toques. Eles usam JUnit, que não vai para o instalador.
 
 ### Linha de comando e chamadas montadas na hora
 
@@ -771,7 +813,11 @@ Desde a 1.8.2, a montagem recusa o instalador se restar alguma dessas instruçõ
 ## Limitações conhecidas
 
 - Funciona só com o celular em pé.
-- Não aceita miniaplicativos nem papel de parede.
+- Não aceita papel de parede.
+- Os widgets ocupam sempre a largura toda, não ficam lado a lado e não mudam de ordem. Para mudar a ordem, remova e adicione de novo.
+- Em telas baixas pode não haver espaço para widgets com cinco itens no início.
+- Só aparecem widgets do perfil pessoal, não do perfil de trabalho.
+- Mudar o tamanho de um widget exige arrastar com o dedo.
 - Não mostra avisos de mensagens não lidas.
 - Se o aplicativo só traz um ícone pequeno, o contorno sai firme, mas os detalhes que não existem na imagem original não têm como aparecer.
 - Fotos e ícones em que o desenho vai até a beirada aparecem inteiros, em tons de cinza, e não como símbolo branco.
@@ -793,7 +839,7 @@ Desde a 1.8.2, a montagem recusa o instalador se restar alguma dessas instruçõ
 
 | Item | Situação |
 |---|---|
-| Compilação e assinatura das nove versões | Feito |
+| Compilação e assinatura de cada versão | Feito |
 | Contas dos logotipos | 22 testes automáticos, um deles com 60 formas sorteadas em três tamanhos, conferindo que nenhum pedaço se perde |
 | Telas que cortam ou esticam ícones, ou perdem toques, e ícones de pasta sem o contorno | 11 testes automáticos |
 | Conversão de logotipos reais | Código do instalador testado em computador, com um Android simulado: 301 logotipos em cinco formatos de ícone. Nenhum dos 1.505 saiu cortado |
@@ -809,6 +855,9 @@ Desde a 1.8.2, a montagem recusa o instalador se restar alguma dessas instruçõ
 | Datas do calendário | 7 testes automáticos: Páscoa de 1900 a 2199, feriados nacionais, datas móveis de 2026 e 2027, Londrina e outras cidades |
 | Calendário ligado às telas | Código do instalador testado em computador, no celular simulado, em 16 situações: três anos de meses, um por um, toques seguidos, arrasto, troca de cidade, previsão e pasta abertas, seis tamanhos de tela e 40 sequências de toques sorteadas |
 | Calendário da 1.8 em celular | Ainda não confirmado |
+| Regras dos widgets | 14 testes automáticos |
+| Widgets ligados às telas | Código do instalador testado em computador, no celular simulado, com widgets de mentira, em 14 situações: autorização, configuração, recusa, encerramento no meio, cores, tamanho, falta de espaço, aplicativo desinstalado, serviço fora do ar e seis tamanhos de tela |
+| Widgets de verdade, como o do Google, em celular | Ainda não confirmados |
 | Tela de socorro | Confirmada em um celular com Android 17: foi ela que trouxe o erro da 1.8 |
 | Pastas da 1.5 e da 1.7 em celular | Ainda não confirmadas |
 | Contas do arrasto | 26 testes automáticos, um deles com 3.000 sequências sorteadas |
@@ -830,6 +879,12 @@ Desde a 1.8.2, a montagem recusa o instalador se restar alguma dessas instruçõ
 Os testes automáticos estão em `app/src/test`. Os demais testes de computador foram feitos à parte.
 
 ## Histórico de versões
+
+### 1.9
+
+- Widgets de outros aplicativos no início
+- Sem cor ou com as cores originais, com altura ajustável
+- Depois de uma falha do launcher, os widgets ficam desligados até você ligar de novo
 
 ### 1.8.2
 

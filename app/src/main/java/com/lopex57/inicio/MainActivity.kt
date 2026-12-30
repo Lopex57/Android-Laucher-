@@ -40,9 +40,9 @@ import android.widget.Toast
 import java.util.Date
 import java.util.Locale
 
-/** A tela inicial. As cinco telas ficam aqui; a [Transicao] move as duas primeiras. */
+/** A tela inicial. As seis telas ficam aqui; a [Transicao] move as duas primeiras. */
 class MainActivity : Activity() {
-    private enum class Tela { INICIO, BUSCA, TROCAR, CIDADE, PASTA }
+    private enum class Tela { INICIO, BUSCA, TROCAR, CIDADE, PASTA, WIDGETS }
 
     private lateinit var preferencias: Preferencias
     private lateinit var catalogo: Catalogo
@@ -55,6 +55,8 @@ class MainActivity : Activity() {
     private lateinit var fileira: Fileira
     private lateinit var pastaNaLista: PastaNaLista
     private lateinit var calendario: Calendario
+    private lateinit var widgets: Widgets
+    private lateinit var escolhaDeWidget: EscolhaDeWidget
     private lateinit var ordem: Ordem
     private lateinit var letras: Letras
     private lateinit var aperto: Aperto
@@ -83,7 +85,7 @@ class MainActivity : Activity() {
     private lateinit var campoCidade: EditText
     private lateinit var vazioCidade: TextView
 
-    /** A tela que aparece por cima das outras, de uma vez: trocar ícone, cidade ou pasta. */
+    /** A tela que aparece por cima das outras, de uma vez: trocar ícone, cidade, pasta ou widget. */
     private var sobreposta: Tela? = null
     private var linhasQueCabem = 5
     private var cidades: List<Cidade> = emptyList()
@@ -98,6 +100,10 @@ class MainActivity : Activity() {
     private var buscando = false
     private var tecladoAberto = false
     private var arrumacao = Arrumacao(emptyList(), emptyList())
+
+    /** Onde o último toque começou, para as opções do espaço vazio saírem dali. */
+    private var alturaDoDedo = 0
+    private var avisouDosWidgets = false
 
     /** O código da pasta que está aberta no início, no lugar dos itens dele. */
     private var pastaAberta: String? = null
@@ -148,6 +154,7 @@ class MainActivity : Activity() {
         aplicarLetra(findViewById<View>(R.id.raiz))
         ajustarBordas()
         prepararInicio()
+        prepararWidgets()
         prepararTempo()
         prepararCidade()
         prepararBusca()
@@ -185,6 +192,9 @@ class MainActivity : Activity() {
         filtro.addAction(Intent.ACTION_TIMEZONE_CHANGED)
         registerReceiver(relogio, filtro)
         atualizarRelogio()
+        widgets.ouvir()
+        if (preferencias.dicasDeWidget > 0) preferencias.dicasDeWidget--
+        acomodarWidgets(comMovimento = false)
     }
 
     override fun onResume() {
@@ -201,12 +211,14 @@ class MainActivity : Activity() {
         fecharCalendario(comMovimento = false)
         fecharPasta(comMovimento = false)
         mostrar(Tela.INICIO, comMovimento = false)
+        widgets.parar()
         super.onStop()
     }
 
     override fun onDestroy() {
         catalogo.encerrar()
         clima.encerrar()
+        escolhaDeWidget.encerrar()
         super.onDestroy()
     }
 
@@ -214,6 +226,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         opcoes.fechar()
+        widgets.terminarAjuste()
         if (tela == Tela.INICIO) fecharDias()
         fecharCalendario(comMovimento = tela == Tela.INICIO)
         fecharPasta(comMovimento = tela == Tela.INICIO)
@@ -223,11 +236,11 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (opcoes.fechar()) return
+        if (opcoes.fechar() || widgets.terminarAjuste()) return
         when (tela) {
             Tela.TROCAR, Tela.PASTA -> voltar()
             Tela.BUSCA -> if (!fecharPastaDaLista()) mostrar(Tela.INICIO)
-            Tela.CIDADE -> mostrar(Tela.INICIO)
+            Tela.CIDADE, Tela.WIDGETS -> mostrar(Tela.INICIO)
             // Sem nada aberto no início, não há para onde voltar.
             Tela.INICIO -> if (!fecharCalendario() && !fecharPasta() && !fecharDias() && !ehPadrao()) super.onBackPressed()
         }
@@ -328,6 +341,81 @@ class MainActivity : Activity() {
         return true
     }
 
+    // ---------- Widgets ----------
+
+    private fun prepararWidgets() {
+        widgets = Widgets(
+            this,
+            findViewById<FrameLayout>(R.id.lugar_dos_widgets),
+            ViewConfiguration.get(this).scaledTouchSlop,
+            preferencias,
+            aoSegurar = { id, vista, toque ->
+                cancelarToque(toque)
+                vista.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                abrirOpcoesDoWidget(id, vista)
+            },
+            aoEntrar = {
+                mostrar(Tela.INICIO)
+                acomodarWidgets(comMovimento = false)
+            },
+            avisar = { mostrarRecado(getString(it)) }
+        )
+        findViewById<View>(R.id.widgets_voltar).setOnClickListener { mostrar(Tela.INICIO) }
+        findViewById<TextView>(R.id.widgets_titulo).typeface = letraMedia
+        escolhaDeWidget = EscolhaDeWidget(
+            findViewById<View>(R.id.escolha_de_widget),
+            inflar = { layout, pai -> inflar(layout, pai) },
+            media = letraMedia,
+            aoEscolher = { widgets.adicionar(it) }
+        )
+        espaco.setOnLongClickListener {
+            if (!widgets.visiveis || !widgets.existem) return@setOnLongClickListener false
+            preferencias.dicasDeWidget = 0
+            val opcao = if (widgets.desligados) Opcao(R.drawable.ic_atualizar, R.string.widget_religar) { widgets.religar() }
+            else Opcao(R.drawable.ic_mais, R.string.adicionar_widget) { mostrar(Tela.WIDGETS) }
+            segurar(espaco, View(this), listOf(opcao), chave = null, ponto = alturaDoDedo)
+            acomodarWidgets(comMovimento = false)
+            true
+        }
+    }
+
+    /** Eles dão lugar a uma pasta, ao calendário e aos próximos dias. */
+    private fun acomodarWidgets(comMovimento: Boolean) {
+        val livre = pastaAberta == null && !calendario.aberto && tempoDias.visibility != View.VISIBLE
+        widgets.mostrar(livre, comMovimento)
+        val podeAdicionar = livre && widgets.existem
+        espaco.importantForAccessibility =
+            if (podeAdicionar) View.IMPORTANT_FOR_ACCESSIBILITY_YES else View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        // Um aviso por vez, e só até a pessoa conhecer o gesto: quem não quer widgets fica com o início limpo.
+        val comDica = podeAdicionar && preferencias.dicasDeWidget > 0 && widgets.vitrine.widgets.isEmpty() && quantosAvisos() == 0
+        findViewById<View>(R.id.dica_dos_widgets).visibility = if (comDica) View.VISIBLE else View.GONE
+    }
+
+    private fun abrirOpcoesDoWidget(id: Int, vista: View) {
+        val widget = widgets.widget(id) ?: return
+        val lista = ArrayList<Opcao?>()
+        lista += Opcao(R.drawable.ic_contraste, if (widget.colorido) R.string.widget_preto_e_branco else R.string.widget_cores) { widgets.trocarCor(id) }
+        lista += Opcao(R.drawable.ic_altura, R.string.widget_tamanho_mudar) { widgets.ajustar(id) }
+        if (widgets.temAjustes(id)) lista += Opcao(R.drawable.desenho_ajustes, R.string.widget_ajustes) { widgets.abrirAjustes(id) }
+        lista += Opcao(R.drawable.ic_mais, R.string.widget_outro) { mostrar(Tela.WIDGETS) }
+        lista += null
+        lista += Opcao(R.drawable.ic_excluir, R.string.widget_remover) {
+            val antes = widgets.remover(id)
+            mostrarRecado(getString(R.string.widget_removido)) { widgets.desfazer(antes) }
+        }
+        val copia = Espelho(this, vista)
+        segurar(vista, copia, lista, chave = null)
+        widgets.colorir(copia, widget)
+        copia.background = null
+        copia.foreground = getDrawable(R.drawable.moldura)
+    }
+
+    @Deprecated("Deprecated in Java")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(codigo: Int, resultado: Int, dados: Intent?) {
+        if (!widgets.responder(codigo, resultado == RESULT_OK)) super.onActivityResult(codigo, resultado, dados)
+    }
+
     // ---------- Previsão do tempo ----------
 
     private fun prepararTempo() {
@@ -397,6 +485,7 @@ class MainActivity : Activity() {
         fecharCalendario()
         fecharPasta()
         tempoDias.visibility = View.VISIBLE
+        acomodarWidgets(comMovimento = false)
         ajustarAltura()
         val inicio = findViewById<View>(R.id.inicio)
         val ocupado = inicio.paddingTop + findViewById<View>(R.id.cabecalho).height + fileira.total +
@@ -410,6 +499,7 @@ class MainActivity : Activity() {
     private fun fecharDias(): Boolean {
         if (tempoDias.visibility != View.VISIBLE) return false
         tempoDias.visibility = View.GONE
+        acomodarWidgets(comMovimento = true)
         ajustarAltura()
         mostrarTempo()
         return true
@@ -564,6 +654,9 @@ class MainActivity : Activity() {
         }
         montarInicio()
         montarLista()
+        widgets.montar()
+        if (widgets.desligados && !avisouDosWidgets) mostrarRecado(getString(R.string.widgets_desligados))
+        avisouDosWidgets = true
         calendario.preparar()
         if (sobreposta == Tela.PASTA || sobreposta == Tela.TROCAR && trocaNaPasta) formulario.receber(todos)
     }
@@ -582,6 +675,8 @@ class MainActivity : Activity() {
         val avisos = findViewById<View>(R.id.avisos)
         val avisosAntes = if (avisos.visibility == View.VISIBLE) quantosAvisos() else 0
         avisos.visibility = if (aberta != null || calendario.aberto) View.GONE else View.VISIBLE
+
+        acomodarWidgets(comMovimento)
 
         val porChave = todos.associateBy { it.chave }
         val itens = when {
@@ -992,9 +1087,12 @@ class MainActivity : Activity() {
      * baixo a partir do topo volta. Os outros toques seguem o caminho normal.
      */
     override fun dispatchTouchEvent(toque: MotionEvent): Boolean {
+        if (toque.actionMasked == MotionEvent.ACTION_DOWN) alturaDoDedo = toque.y.toInt() - findViewById<View>(R.id.raiz).paddingTop
         if (ordem.tratar(toque)) return true
+        if (widgets.tratar(toque, livre = tela == Tela.INICIO && !opcoes.abertas)) return true
         if (tela == Tela.INICIO && !opcoes.abertas && calendario.tratar(toque) { largarToque(toque) }) return true
-        val livre = sobreposta == null && !opcoes.abertas && pastaNaLista.aberta == null && !letras.contem(toque) && !calendario.rola(toque)
+        val livre = sobreposta == null && !opcoes.abertas && pastaNaLista.aberta == null && !letras.contem(toque) &&
+            !calendario.rola(toque) && !widgets.rola(toque)
         val moveu = transicao.tratar(toque, livre)
         if (moveu) aperto.soltar() else aperto.tratar(toque)
         return moveu || super.dispatchTouchEvent(toque)
@@ -1080,10 +1178,10 @@ class MainActivity : Activity() {
     }
 
     /** Mostra as opções. Com uma [chave], continuar arrastando muda o item de lugar. */
-    private fun segurar(linha: View, copia: View, lista: List<Opcao?>, chave: String?) {
+    private fun segurar(linha: View, copia: View, lista: List<Opcao?>, chave: String?, ponto: Int? = null) {
         transicao.desistir()
         aperto.soltar()
-        opcoes.mostrar(linha, copia, lista)
+        opcoes.mostrar(linha, copia, lista, ponto)
         chave?.let { ordem.oferecer(it) }
     }
 
@@ -1263,10 +1361,12 @@ class MainActivity : Activity() {
         val deUmaVez = antes != null || !comMovimento
         if (antes != null && nova != antes) esconderTeclado()
         if (antes == Tela.CIDADE && nova != Tela.CIDADE) sairDaCidade()
+        if (antes == Tela.WIDGETS && nova != Tela.WIDGETS) escolhaDeWidget.fechar()
         sobreposta = nova.takeIf { it != Tela.INICIO && it != Tela.BUSCA }
         findViewById<View>(R.id.trocar).visibility = if (sobreposta == Tela.TROCAR) View.VISIBLE else View.GONE
         findViewById<View>(R.id.cidade).visibility = if (sobreposta == Tela.CIDADE) View.VISIBLE else View.GONE
         findViewById<View>(R.id.pasta).visibility = if (sobreposta == Tela.PASTA) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.escolha_de_widget).visibility = if (sobreposta == Tela.WIDGETS) View.VISIBLE else View.GONE
         if (sobreposta != null) {
             esconderTeclado()
             transicao.esconder()
@@ -1274,6 +1374,7 @@ class MainActivity : Activity() {
             transicao.irPara(aberta = nova == Tela.BUSCA, comMovimento = !deUmaVez)
         }
         if (sobreposta == Tela.CIDADE && antes != Tela.CIDADE) entrarNaCidade()
+        if (sobreposta == Tela.WIDGETS && antes != Tela.WIDGETS) escolhaDeWidget.abrir()
     }
 
     /** Volta para a tela de onde a troca de ícone ou a pasta foi aberta. */
