@@ -23,6 +23,7 @@ class Opcoes(private val camada: Camada, private val inflar: (Int, ViewGroup) ->
     private val painel = camada.findViewById<View>(R.id.painel)
     private val titulo = camada.findViewById<TextView>(R.id.painel_titulo)
     private val itens = camada.findViewById<LinearLayout>(R.id.painel_itens)
+    private val rolagem = camada.findViewById<View>(R.id.painel_rolagem)
     private val densidade = camada.resources.displayMetrics.density
 
     private val movimento = Movimento(::pintar)
@@ -93,6 +94,14 @@ class Opcoes(private val camada: Camada, private val inflar: (Int, ViewGroup) ->
             aoTocar(vista, destino.acao)
             itens.addView(vista)
         }
+        // As linhas têm altura fixa. Se não couberem todas, a última aparece pela metade.
+        val raiz = camada.parent as View
+        val cabe = raiz.height - raiz.paddingTop - raiz.paddingBottom - (72 * densidade).toInt()
+        val linha = destinos.size.let { if (it == 0) 0 else itens.getChildAt(0).layoutParams.height }
+        val inteiras = linha * destinos.size
+        rolagem.layoutParams.height = if (inteiras <= cabe) inteiras else (cabe / linha) * linha - linha / 2
+        rolagem.requestLayout()
+        rolagem.scrollTo(0, 0)
         abrir(painel)
     }
 

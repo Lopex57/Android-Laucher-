@@ -93,7 +93,7 @@ class Aperto(private val raiz: ViewGroup, private val folga: Int, private val li
         if (vista is ViewGroup) for (i in vista.childCount - 1 downTo 0) {
             val filha = vista.getChildAt(i)
             val dx = x - filha.left - filha.translationX
-            val dy = y - filha.top - filha.translationY
+            val dy = y + vista.scrollY - filha.top - filha.translationY
             if (filha.visibility != View.VISIBLE || dx < 0 || dy < 0 || dx >= filha.width || dy >= filha.height) continue
             alvo(filha, dx, dy)?.let { return it }
         }
@@ -104,9 +104,9 @@ class Aperto(private val raiz: ViewGroup, private val folga: Int, private val li
     private companion object {
         /** Os que recebem toques, mas não são botões: fundos, painéis, listas e campos de texto. */
         val SEM_RESPOSTA = setOf(
-            R.id.opcoes, R.id.barra, R.id.painel, R.id.espaco, R.id.letras, R.id.titulo_da_lista,
-            R.id.recado_inicio, R.id.recado_busca, R.id.recado_pasta,
-            R.id.lista, R.id.achados, R.id.pasta_lista, R.id.cidade_lista, R.id.desenhos,
+            R.id.opcoes, R.id.barra, R.id.painel, R.id.espaco, R.id.espaco_da_lista, R.id.letras, R.id.titulo_da_lista,
+            R.id.recado_inicio, R.id.recado_busca, R.id.recado_aberta, R.id.recado_pasta,
+            R.id.lista, R.id.achados, R.id.pasta_lista, R.id.cidade_lista, R.id.desenhos, R.id.desenhos_da_pasta,
             R.id.campo, R.id.cidade_campo, R.id.pasta_nome
         )
     }

@@ -24,6 +24,17 @@
         android:textColor="@color/texto"
         android:textSize="20sp" />
 
+    <!-- Só nos resultados da busca: a pasta em que o aplicativo está. -->
+    <TextView
+        android:id="@+id/onde"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:maxLines="1"
+        android:textColor="@color/texto_suave"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
     <!-- Só no melhor resultado da busca: é o que a tecla de confirmar abre. -->
     <ImageView
         android:id="@+id/ir"

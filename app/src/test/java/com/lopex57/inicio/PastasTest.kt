@@ -31,7 +31,9 @@ class PastasTest {
         assertEquals("item repetido", a.itens.toSet().size, a.itens.size)
         assertTrue("início cheio demais", a.itens.size <= Arrumacao.MAXIMO)
         assertTrue("pasta cheia demais", a.pastas.all { it.apps.size <= Pasta.MAXIMO })
-        assertEquals("pasta sem lugar", a.pastas.map { it.codigo }.toSet(), a.itens.filter { it.startsWith("pasta:") }.toSet())
+        val noInicio = a.itens.filter { it.startsWith("pasta:") }
+        assertEquals("as pastas do início vêm primeiro, na ordem dele", noInicio, a.pastas.map { it.codigo }.take(noInicio.size))
+        assertEquals("código repetido", a.pastas.map { it.codigo }.toSet().size, a.pastas.size)
         val lida = Arrumacao.ler(a.guardarItens(), a.guardarPastas())!!
         assertEquals("guardou diferente", descrever(a), descrever(lida))
     }
@@ -63,7 +65,7 @@ class PastasTest {
             "pasta:1\tTrabalho\t$email\t$nota\t$email\npasta:3\tSem lugar\t$banco\nlixo\n\npasta:1\tRepetida\t$foto"
         )!!
         conferir(a)
-        assertEquals(listOf("Trabalho"), a.pastas.map { it.nome })
+        assertEquals("a que não está no início continua na lista", listOf("Trabalho", "Sem lugar"), a.pastas.map { it.nome })
         assertEquals(listOf(fone, "pasta:1", email, camera), a.itens)
         assertEquals("fica onde apareceu primeiro, solto", listOf(nota), a.pastas[0].apps)
     }
@@ -91,10 +93,10 @@ class PastasTest {
     }
 
     @Test fun tirarDaPastaVoltaParaOInicioSeCouber() {
-        val a = folgado.tirarDaPasta(email)
+        val a = folgado.tirarDaPasta(email, paraOInicio = true)
         conferir(a)
         assertEquals(listOf(fone, "pasta:1", camera, email), a.itens)
-        val b = cheio.tirarDaPasta(email)
+        val b = cheio.tirarDaPasta(email, paraOInicio = true)
         conferir(b)
         assertEquals(cheio.itens, b.itens)
         assertNull(b.pastaDe(email))
@@ -119,36 +121,70 @@ class PastasTest {
     // ---------- Criar, editar e desfazer ----------
 
     @Test fun aPastaNovaFicaNoLugarDoAplicativo() {
-        val a = cheio.criar("Lazer", listOf(mensagem, camera, foto), mensagem)!!
+        val a = cheio.criar("Lazer", listOf(mensagem, camera, foto), mensagem)
         conferir(a)
         assertEquals(listOf(fone, "pasta:3", "pasta:1", "pasta:2"), a.itens)
         assertEquals(listOf(mensagem, camera, foto), a.pasta("pasta:3")!!.apps)
-        val b = cheio.criar("Lazer", listOf(fone, camera), camera)!!
+        val b = cheio.criar("Lazer", listOf(fone, camera), camera)
         conferir(b)
         assertEquals(listOf(mensagem, "pasta:1", "pasta:2", "pasta:3"), b.itens)
-        val c = cheio.criar("Conversas", listOf(mensagem, fone), mensagem)!!
+        val c = cheio.criar("Conversas", listOf(mensagem, fone), mensagem)
         conferir(c)
         assertEquals("quem saiu de cima não desloca a pasta", listOf("pasta:3", "pasta:1", "pasta:2", camera), c.itens)
     }
 
-    @Test fun criarAPartirDaLista() {
-        val a = folgado.criar("Fotos", listOf(foto), foto)!!
+    @Test fun aPastaCriadaNaListaFicaSoNaLista() {
+        val a = folgado.criar("Fotos", listOf(foto), foto)
         conferir(a)
-        assertEquals(listOf(fone, "pasta:1", camera, "pasta:2"), a.itens)
-        assertNull("início cheio", cheio.criar("Fotos", listOf(foto), foto))
-        val b = cheio.criar("Fotos", listOf(foto, camera), foto)!!
+        assertEquals("o início não muda", folgado.itens, a.itens)
+        assertEquals(listOf("Trabalho", "Fotos"), a.pastas.map { it.nome })
+        val b = cheio.criar("Fotos", listOf(foto), null)
         conferir(b)
-        assertEquals("abriu lugar ao guardar a câmera", listOf(fone, mensagem, "pasta:1", "pasta:2", "pasta:3"), b.itens)
+        assertEquals("o início cheio não impede", cheio.itens, b.itens)
+        assertEquals(3, b.pastas.size)
+    }
+
+    @Test fun semLugarNoInicioAPastaVaiParaALista() {
+        val a = cheio.criar("Fotos", listOf(foto), camera)
+        conferir(a)
+        assertEquals("a câmera foi desmarcada e continua onde estava", cheio.itens, a.itens)
+        assertEquals(listOf(foto), a.pasta("pasta:3")!!.apps)
+    }
+
+    @Test fun aPastaEntraESaiDoInicioSemPerderNada() {
+        val fora = folgado.tirarDoInicio("pasta:1")
+        conferir(fora)
+        assertEquals(listOf(fone, camera), fora.itens)
+        assertEquals(listOf(email, nota), fora.pasta("pasta:1")!!.apps)
+        val volta = fora.porNoInicio("pasta:1")!!
+        conferir(volta)
+        assertEquals(listOf(fone, camera, "pasta:1"), volta.itens)
+        assertNull("início cheio", cheio.tirarDoInicio(camera).porNoInicio(foto)!!.let { it.criar("X", listOf(banco), null).porNoInicio("pasta:3") })
+    }
+
+    @Test fun naListaPrimeiroAsPastasEDepoisQuemEstaSolto() {
+        val a = cheio.criar("álbum", listOf(foto), null)
+        assertEquals("em ordem alfabética, sem ligar para acento", listOf("álbum", "Finanças", "Trabalho"), a.porNome.map { it.nome })
+        val todos = listOf(banco, camera, email, fone, foto, mensagem, nota)
+        assertEquals("quem está no início continua na lista", listOf(camera, fone, mensagem), a.soltos(todos))
+        assertEquals(todos, a.desfazer("pasta:1").desfazer("pasta:2").desfazer("pasta:3").soltos(todos))
+    }
+
+    @Test fun tirarPelaListaNaoPoeNoInicio() {
+        val a = folgado.tirarDaPasta(email, paraOInicio = false)
+        conferir(a)
+        assertEquals(folgado.itens, a.itens)
+        assertNull(a.pastaDe(email))
     }
 
     @Test fun seOAplicativoFoiDesmarcadoEleContinuaNoInicio() {
-        val a = folgado.criar("Bancos", listOf(banco), camera)!!
+        val a = folgado.criar("Bancos", listOf(banco), camera)
         conferir(a)
         assertEquals(listOf(fone, "pasta:1", "pasta:2", camera), a.itens)
     }
 
     @Test fun criarComAplicativosDeOutraPasta() {
-        val a = folgado.criar("Escrita", listOf(camera, nota), camera)!!
+        val a = folgado.criar("Escrita", listOf(camera, nota), camera)
         conferir(a)
         assertEquals(listOf(email), a.pasta("pasta:1")!!.apps)
         assertEquals(listOf(camera, nota), a.pasta("pasta:2")!!.apps)
@@ -174,7 +210,7 @@ class PastasTest {
     @Test fun voltarAtrasEUsarAArrumacaoDeAntes() {
         val antes = descrever(cheio)
         cheio.desfazer("pasta:1"); cheio.porNaPasta(camera, "pasta:2"); cheio.editar("pasta:2", "X", listOf(camera))
-        cheio.criar("Y", listOf(camera, email), camera); cheio.tirarDaPasta(email); cheio.so(setOf(fone))
+        cheio.criar("Y", listOf(camera, email), camera); cheio.tirarDoInicio("pasta:1"); cheio.tirarDaPasta(email, true); cheio.so(setOf(fone))
         assertEquals("nenhuma operação muda a arrumação antiga", antes, descrever(cheio))
     }
 
@@ -188,14 +224,14 @@ class PastasTest {
 
     @Test fun osAplicativosDoInicioEDasPastas() {
         assertEquals(listOf(fone, mensagem, camera, email, nota, banco), cheio.apps)
-        val a = cheio.criar("Lazer", listOf(fone), fone)!!
+        val a = cheio.criar("Lazer", listOf(fone), fone)
         assertEquals("a ordem é a do início", listOf("Lazer", "Trabalho", "Finanças"), a.pastas.map { it.nome })
     }
 
     // ---------- Nome ----------
 
     @Test fun oNomeSaiLimpo() {
-        fun nome(texto: String) = folgado.criar(texto, listOf(foto), foto)!!.pasta("pasta:2")!!.nome
+        fun nome(texto: String) = folgado.criar(texto, listOf(foto), foto).pasta("pasta:2")!!.nome
         assertEquals("Lazer", nome("  Lazer "))
         assertEquals("sem quebra de linha nem tabulação", "A B C", nome("A\tB\n C"))
         assertEquals("não corta um emoji ao meio", "Fotos da viagem 2026", nome("Fotos da viagem 2026\uD83C\uDF34"))
@@ -205,7 +241,7 @@ class PastasTest {
     }
 
     @Test fun semNomeCadaPastaGanhaUmNumero() {
-        val a = Arrumacao(emptyList(), emptyList()).criar("", listOf(foto), null)!!.criar("", listOf(nota), null)!!.criar("", listOf(banco), null)!!
+        val a = Arrumacao(emptyList(), emptyList()).criar("", listOf(foto), null).criar("", listOf(nota), null).criar("", listOf(banco), null)
         conferir(a)
         assertEquals(listOf("Pasta", "Pasta 2", "Pasta 3"), a.pastas.map { it.nome })
         assertEquals("editar sem mudar o nome não troca o número", "Pasta 2", a.editar("pasta:2", "Pasta 2", listOf(nota)).pasta("pasta:2")!!.nome)
@@ -213,7 +249,7 @@ class PastasTest {
     }
 
     @Test fun oCodigoNaoSeRepete() {
-        val a = cheio.desfazer("pasta:1").criar("Nova", listOf(foto), foto)!!
+        val a = cheio.desfazer("pasta:1").criar("Nova", listOf(foto), foto)
         conferir(a)
         assertNotEquals("pasta:2", a.pastas.last().codigo)
         assertEquals(2, a.pastas.map { it.codigo }.toSet().size)
@@ -231,11 +267,11 @@ class PastasTest {
                 val pasta = a.pastas.randomOrNull(sorte)?.codigo
                 val varios = todos.shuffled(sorte).take(1 + sorte.nextInt(8))
                 a = when (sorte.nextInt(8)) {
-                    0 -> a.criar("P$it", varios, app) ?: a
+                    0 -> a.criar("P$it", varios, app)
                     1 -> if (pasta != null) a.porNaPasta(app, pasta) ?: a else a
-                    2 -> a.tirarDaPasta(app)
-                    3 -> a.porNoInicio(app) ?: a
-                    4 -> a.tirarDoInicio(app)
+                    2 -> a.tirarDaPasta(app, sorte.nextBoolean())
+                    3 -> a.porNoInicio(pasta?.takeIf { sorte.nextBoolean() } ?: app) ?: a
+                    4 -> a.tirarDoInicio(pasta?.takeIf { sorte.nextBoolean() } ?: app)
                     5 -> if (pasta != null) a.editar(pasta, "E$it", varios) else a
                     6 -> if (pasta != null && sorte.nextInt(3) == 0) a.desfazer(pasta) else a
                     else -> if (sorte.nextInt(6) == 0) a.so(todos.shuffled(sorte).take(15).toSet()) else a

@@ -1,5 +1,8 @@
 package com.lopex57.inicio
 
+/** O grupo das pastas, que vem antes das letras. Na faixa, é o desenho de uma pasta. */
+const val PASTAS = "Pastas"
+
 /** Uma letra da faixa ao lado da lista e a posição do primeiro aplicativo dela. */
 class Letra(val nome: String, val primeiro: Int)
 
@@ -9,9 +12,9 @@ fun letraDe(nomeDeBusca: String): String {
     return if (primeira.isLetter()) primeira.uppercaseChar().toString() else "#"
 }
 
-/** As letras que existem na lista, na ordem dela. */
-fun indice(nomesDeBusca: List<String>): List<Letra> =
-    nomesDeBusca.mapIndexed { i, nome -> Letra(letraDe(nome), i) }.distinctBy { it.nome }
+/** Os grupos que existem na lista, na ordem dela, a partir do grupo de cada linha. */
+fun indice(grupos: List<String>): List<Letra> =
+    grupos.mapIndexed { i, grupo -> Letra(grupo, i) }.distinctBy { it.nome }
 
 /** A letra embaixo do dedo. Antes da primeira ou depois da última, vale a mais próxima. */
 fun letraNoDedo(y: Float, lado: Float, quantas: Int): Int = (y / lado).toInt().coerceIn(0, quantas - 1)

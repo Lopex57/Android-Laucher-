@@ -51,10 +51,19 @@
             android:textColor="@color/texto_suave"
             android:textSize="14sp" />
 
-        <LinearLayout
-            android:id="@+id/painel_itens"
+        <!-- Com muitas pastas, elas rolam. A altura é posta por Opcoes.kt. -->
+        <ScrollView
+            android:id="@+id/painel_rolagem"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/painel_itens"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
     </LinearLayout>
 </com.lopex57.inicio.Camada>

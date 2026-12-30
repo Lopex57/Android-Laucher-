@@ -4,8 +4,6 @@ import android.content.ComponentName
 import android.content.pm.LauncherActivityInfo
 import android.graphics.Bitmap
 import android.os.UserHandle
-import java.text.Normalizer
-import java.util.Locale
 
 /** Um aplicativo instalado, já com o ícone pronto para ser desenhado. */
 class App(
@@ -31,18 +29,3 @@ class App(
 
 /** O ícone convertido para uma cor só, com os pontos exatos de cada lugar em que aparece. */
 class Logotipo(val noInicio: Bitmap, val naLista: Bitmap)
-
-/** Tira acentos e maiúsculas: "Câmera" vira "camera". */
-fun simplificar(texto: String): String =
-    Normalizer.normalize(texto, Normalizer.Form.NFD)
-        .filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
-        .lowercase(Locale.ROOT)
-        .trim()
-
-/** 0 = o nome começa com o texto, 1 = alguma palavra começa, 2 = contém, -1 = não tem. */
-fun notaDaBusca(nome: String, texto: String): Int = when {
-    nome.startsWith(texto) -> 0
-    nome.contains(" $texto") -> 1
-    nome.contains(texto) -> 2
-    else -> -1
-}

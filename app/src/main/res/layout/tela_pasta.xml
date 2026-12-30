@@ -38,22 +38,78 @@
             android:textSize="22sp" />
     </LinearLayout>
 
-    <EditText
-        android:id="@+id/pasta_nome"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="78dp"
+        android:layout_marginStart="-4dp"
         android:layout_marginTop="12dp"
-        android:background="@drawable/campo_ativo"
-        android:hint="@string/nome_da_pasta"
-        android:imeOptions="actionDone|flagNoExtractUi"
-        android:inputType="textCapSentences"
-        android:maxLength="20"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:singleLine="true"
-        android:textColor="@color/texto"
-        android:textColorHint="@color/texto_suave"
-        android:textSize="18sp" />
+        android:orientation="horizontal">
+
+        <!-- O ícone da pasta. Tocar nele abre a escolha dos desenhos. -->
+        <FrameLayout
+            android:id="@+id/pasta_icone"
+            android:layout_width="78dp"
+            android:layout_height="78dp"
+            android:clickable="true"
+            android:contentDescription="@string/escolher_icone"
+            android:focusable="true">
+
+            <FrameLayout
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:background="@drawable/capa">
+
+                <ImageView
+                    android:id="@+id/pasta_desenho"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="bottom|end"
+                android:background="@drawable/redondo">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_lapis_preto" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="18dp"
+            android:layout_marginTop="10dp"
+            android:layout_weight="1">
+
+            <EditText
+                android:id="@+id/pasta_nome"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@null"
+                android:hint="@string/nome_da_pasta"
+                android:imeOptions="actionDone|flagNoExtractUi"
+                android:inputType="textCapSentences"
+                android:maxLength="20"
+                android:singleLine="true"
+                android:textColor="@color/texto"
+                android:textColorHint="@color/texto_suave"
+                android:textSize="22sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1.5dp"
+                android:layout_gravity="bottom"
+                android:background="@color/borda_ativa" />
+        </FrameLayout>
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -66,7 +122,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/escolha_aplicativos"
+            android:text="@string/aplicativos"
             android:textColor="@color/texto_suave"
             android:textSize="15sp" />
 

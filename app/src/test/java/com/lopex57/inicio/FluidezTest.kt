@@ -97,11 +97,11 @@ class FluidezTest {
 
     @Test fun `cada letra aponta para o primeiro aplicativo dela`() {
         val nomes = listOf("99", "agenda", "ajustes", "banco", "camera", "carteira", "onibus")
-        assertEquals(listOf("#" to 0, "A" to 1, "B" to 3, "C" to 4, "O" to 6), indice(nomes).map { it.nome to it.primeiro })
+        assertEquals(listOf("#" to 0, "A" to 1, "B" to 3, "C" to 4, "O" to 6), indice(nomes.map { letraDe(it) }).map { it.nome to it.primeiro })
     }
 
     @Test fun `uma letra aparece uma vez so, mesmo fora de ordem`() {
-        assertEquals(listOf("#" to 0, "A" to 1, "B" to 2), indice(listOf("1a", "a", "b", "!c", "", "a2")).map { it.nome to it.primeiro })
+        assertEquals(listOf("#" to 0, "A" to 1, "B" to 2), indice(listOf("1a", "a", "b", "!c", "", "a2").map { letraDe(it) }).map { it.nome to it.primeiro })
         assertEquals(emptyList<Letra>(), indice(emptyList()))
     }
 

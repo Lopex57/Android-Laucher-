@@ -1,6 +1,7 @@
 package com.lopex57.inicio
 
 import android.graphics.Typeface
+import android.util.TypedValue
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
@@ -20,7 +21,7 @@ class Letras(
     private val grande: TextView,
     private val lista: ListView,
     private val titulo: View,
-    private val novaLetra: (ViewGroup) -> TextView,
+    private val novaLetra: (ViewGroup, String) -> View,
     private val forte: Typeface,
     private val comum: Typeface
 ) : AbsListView.OnScrollListener {
@@ -32,7 +33,8 @@ class Letras(
     /** De 0, com a lista como sempre, a 1, com a letra grande à mostra. */
     private val aMostra = Mola()
 
-    private var nomes: List<String> = emptyList()
+    /** O grupo de cada linha da lista: uma letra ou [PASTAS]. */
+    private var grupos: List<String> = emptyList()
     private var letras: List<Letra> = emptyList()
     private var lado = 0
     private var marcada = -1
@@ -65,16 +67,15 @@ class Letras(
         return toque.x >= lugar[0] && toque.y >= lugar[1] && toque.y < lugar[1] + faixa.height
     }
 
-    fun receber(nomesDeBusca: List<String>) {
-        if (nomesDeBusca == nomes) return
-        nomes = nomesDeBusca
-        letras = indice(nomes)
+    fun receber(novos: List<String>) {
+        if (novos == grupos) return
+        grupos = novos
+        letras = indice(grupos)
         marcada = -1
         faixa.removeAllViews()
         for (letra in letras) {
-            val vista = novaLetra(faixa)
-            vista.text = letra.nome
-            vista.typeface = comum
+            val vista = novaLetra(faixa, letra.nome)
+            pintarMarca(vista, false)
             faixa.addView(vista)
         }
         lado = 0
@@ -117,6 +118,8 @@ class Letras(
         if (!noDedo || nova != escolhida) {
             escolhida = nova
             grande.text = letras[nova].nome
+            // Uma palavra inteira, e não uma letra: menor, para caber em uma linha.
+            grande.setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (letras[nova].nome == PASTAS) 56f else 88f)
             // Interrompe a lista, se ela ainda estiver rolando.
             if (rolando) lista.smoothScrollBy(0, 0)
             lista.setSelectionFromTop(letras[nova].primeiro + lista.headerViewsCount, abaixoDaLetra())
@@ -147,16 +150,21 @@ class Letras(
         if (aMostra.x == 0f) 1f else forcaDaLinha(aMostra.x, daEscolhida(posicao), 0f)
 
     private fun daEscolhida(posicao: Int): Boolean =
-        letras.getOrNull(escolhida)?.nome == nomes.getOrNull(posicao)?.let { letraDe(it) }
+        letras.getOrNull(escolhida)?.nome == grupos.getOrNull(posicao)
 
     private fun marcar(nova: Int) {
         if (nova == marcada) return
         for ((i, sim) in listOf(marcada to false, nova to true)) {
-            val vista = faixa.getChildAt(i) as? TextView ?: continue
-            vista.typeface = if (sim) forte else comum
-            vista.setTextColor(if (sim) branco else suave)
+            pintarMarca(faixa.getChildAt(i) ?: continue, sim)
         }
         marcada = nova
+    }
+
+    private fun pintarMarca(vista: View, sim: Boolean) {
+        if (vista is TextView) {
+            vista.typeface = if (sim) forte else comum
+            vista.setTextColor(if (sim) branco else suave)
+        } else vista.alpha = if (sim) 1f else 0.68f
     }
 
     // ---------- Desenho ----------

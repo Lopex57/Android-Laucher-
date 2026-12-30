@@ -22,7 +22,7 @@
         android:textColor="@color/texto"
         android:textSize="18sp" />
 
-    <!-- Onde o aplicativo está agora: "no início" ou "em Trabalho". -->
+    <!-- Onde o aplicativo está agora: "no início" ou o nome da pasta. -->
     <TextView
         android:id="@+id/onde"
         android:layout_width="wrap_content"

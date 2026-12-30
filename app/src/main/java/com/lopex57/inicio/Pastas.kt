@@ -1,6 +1,6 @@
 package com.lopex57.inicio
 
-/** Uma pasta do início: o nome e a chave de cada aplicativo, na ordem em que aparecem. */
+/** Uma pasta: o nome e a chave de cada aplicativo, na ordem em que aparecem. */
 class Pasta(val codigo: String, val nome: String, val apps: List<String>) {
     val cheia: Boolean
         get() = apps.size >= MAXIMO
@@ -18,11 +18,12 @@ class Pasta(val codigo: String, val nome: String, val apps: List<String>) {
 }
 
 /**
- * O que está no início: até cinco itens, cada um a chave de um aplicativo ou o código de
- * uma pasta. As [pastas] ficam na mesma ordem dos [itens].
+ * O que está no início e em cada pasta. Os [itens] do início são até cinco, cada um a chave
+ * de um aplicativo ou o código de uma pasta. Todas as [pastas] aparecem na lista de
+ * aplicativos, e as que também estão no início vêm primeiro aqui, na ordem dele.
  *
- * Um aplicativo fica em um lugar só, solto no início ou dentro de uma pasta. A lista
- * completa de aplicativos não depende disto e continua com todos.
+ * Um aplicativo que está em uma pasta não fica solto em mais nenhum lugar: nem no início,
+ * nem na lista.
  *
  * Uma arrumação nunca muda: cada operação devolve outra, e a antiga serve para voltar
  * atrás. As que podem não caber devolvem nulo.
@@ -32,6 +33,16 @@ class Arrumacao(val itens: List<String>, val pastas: List<Pasta>) {
     /** Os aplicativos daqui: primeiro os soltos, depois os de dentro das pastas. */
     val apps: List<String>
         get() = itens.filter { pasta(it) == null } + pastas.flatMap { it.apps }
+
+    /** As pastas na ordem em que aparecem na lista de aplicativos. */
+    val porNome: List<Pasta>
+        get() = pastas.sortedWith(compareBy({ simplificar(it.nome) }, { it.codigo }))
+
+    /** Destes aplicativos, os que não estão em nenhuma pasta. */
+    fun soltos(todos: List<String>): List<String> {
+        val guardados = pastas.flatMapTo(HashSet()) { it.apps }
+        return todos.filter { it !in guardados }
+    }
 
     fun pasta(codigo: String): Pasta? = pastas.firstOrNull { it.codigo == codigo }
 
@@ -44,14 +55,15 @@ class Arrumacao(val itens: List<String>, val pastas: List<Pasta>) {
         pastas.map { pasta -> pasta.com(pasta.apps.filter { it in instalados }) }
     )
 
-    /** Se o aplicativo estava em uma pasta, sai dela. */
-    fun porNoInicio(app: String): Arrumacao? = when {
-        app in itens -> this
+    /** Um aplicativo, que sai da pasta em que estava, ou uma pasta, que continua na lista. */
+    fun porNoInicio(item: String): Arrumacao? = when {
+        item in itens -> this
         itens.size >= MAXIMO -> null
-        else -> sem(listOf(app)).let { Arrumacao(it.itens + app, it.pastas) }
+        else -> sem(listOf(item)).comItens { it + item }
     }
 
-    fun tirarDoInicio(app: String): Arrumacao = Arrumacao(itens - app, pastas)
+    /** O aplicativo ou a pasta continua na lista. */
+    fun tirarDoInicio(item: String): Arrumacao = comItens { it - item }
 
     /** Sai do início, ou da pasta em que estava, e entra no fim desta. */
     fun porNaPasta(app: String, codigo: String): Arrumacao? {
@@ -61,48 +73,52 @@ class Arrumacao(val itens: List<String>, val pastas: List<Pasta>) {
         return sem(listOf(app)).trocar(codigo) { it.com(it.apps + app) }
     }
 
-    /** Volta para o início, se ainda houver lugar; se não, fica só na lista. */
-    fun tirarDaPasta(app: String): Arrumacao {
+    /** Volta para a lista e, se for pedido e houver lugar, também para o início. */
+    fun tirarDaPasta(app: String, paraOInicio: Boolean): Arrumacao {
         if (pastaDe(app) == null) return this
         val resto = sem(listOf(app))
-        return resto.porNoInicio(app) ?: resto
+        return if (paraOInicio) resto.porNoInicio(app) ?: resto else resto
     }
 
-    /** A pasta nova ocupa o lugar de um aplicativo do início ou, sem ele, vai para o fim. */
-    fun criar(nome: String, apps: List<String>, noLugarDe: String?): Arrumacao? {
+    /**
+     * A pasta nova ocupa o lugar de um aplicativo do início. Sem ele, ou sem lugar, fica só
+     * na lista.
+     */
+    fun criar(nome: String, apps: List<String>, noLugarDe: String?): Arrumacao {
         val escolhidos = apps.distinct().take(Pasta.MAXIMO)
-        val resto = sem(escolhidos)
-        if (resto.itens.size >= MAXIMO) return null
-
         val codigo = Pasta.PREFIXO + ((pastas.maxOfOrNull { numero(it.codigo) } ?: 0) + 1)
-        val nova = Pasta(codigo, nomeLimpo(nome, codigo), escolhidos)
-        val lugar = if (noLugarDe !in itens) resto.itens.size
-        else itens.takeWhile { it != noLugarDe }.count { it !in escolhidos }
-        val novos = resto.itens.take(lugar) + codigo + resto.itens.drop(lugar)
-        return Arrumacao(novos, (resto.pastas + nova).sortedBy { novos.indexOf(it.codigo) })
+        val resto = sem(escolhidos)
+        val com = Arrumacao(resto.itens, resto.pastas + Pasta(codigo, nomeLimpo(nome, codigo), escolhidos))
+        if (noLugarDe !in itens || resto.itens.size >= MAXIMO) return com
+        val lugar = itens.takeWhile { it != noLugarDe }.count { it !in escolhidos }
+        return com.comItens { it.take(lugar) + codigo + it.drop(lugar) }
     }
 
-    /** Quem entra sai de onde estava. Quem não veio na lista fica só na lista completa. */
+    /** Quem entra sai de onde estava. Quem não veio na lista volta para a lista. */
     fun editar(codigo: String, nome: String, apps: List<String>): Arrumacao {
         val escolhidos = apps.distinct().take(Pasta.MAXIMO)
         return sem(escolhidos).trocar(codigo) { Pasta(codigo, nomeLimpo(nome, codigo), escolhidos) }
     }
 
-    /** Só a pasta some. Nenhum aplicativo é desinstalado nem espalhado pelo início. */
+    /** Só a pasta some. Os aplicativos voltam para a lista, sem se espalhar pelo início. */
     fun desfazer(codigo: String): Arrumacao =
         Arrumacao(itens - codigo, pastas.filter { it.codigo != codigo })
 
     /** Os mesmos itens em outra ordem. O que não vier na lista fica no fim. */
-    fun ordenar(ordem: List<String>): Arrumacao {
-        val novos = (ordem.filter { it in itens } + itens).distinct()
-        return Arrumacao(novos, pastas.sortedBy { novos.indexOf(it.codigo) })
-    }
+    fun ordenar(ordem: List<String>): Arrumacao =
+        comItens { itens -> (ordem.filter { it in itens } + itens).distinct() }
 
     fun guardarItens(): String = itens.joinToString("\n")
 
     /** Uma pasta por linha: código, nome e aplicativos, separados por tabulação. */
     fun guardarPastas(): String =
         pastas.joinToString("\n") { (listOf(it.codigo, it.nome) + it.apps).joinToString("\t") }
+
+    /** Muda o que está no início e põe as pastas na mesma ordem. */
+    private fun comItens(mudar: (List<String>) -> List<String>): Arrumacao {
+        val novos = mudar(itens)
+        return Arrumacao(novos, naOrdem(novos, pastas))
+    }
 
     private fun sem(apps: List<String>): Arrumacao =
         Arrumacao(itens - apps.toSet(), pastas.map { it.com(it.apps - apps.toSet()) })
@@ -146,12 +162,15 @@ class Arrumacao(val itens: List<String>, val pastas: List<Pasta>) {
                 .distinct()
                 .take(MAXIMO)
             val vistos = lugares.toMutableSet()
-            val lidas = lugares.mapNotNull { guardadas[it] }.map { partes ->
-                val apps = partes.drop(2).filter { it.isNotEmpty() && vistos.add(it) }
-                Pasta(partes[0], partes[1], apps.take(Pasta.MAXIMO))
+            val lidas = naOrdem(lugares, guardadas.values.map { Pasta(it[0], it[1], it.drop(2)) }).map { pasta ->
+                pasta.com(pasta.apps.filter { it.isNotEmpty() && vistos.add(it) }.take(Pasta.MAXIMO))
             }
             return Arrumacao(lugares, lidas)
         }
+
+        /** Primeiro as do início, na ordem dele. */
+        private fun naOrdem(itens: List<String>, pastas: List<Pasta>): List<Pasta> =
+            pastas.sortedBy { pasta -> itens.indexOf(pasta.codigo).let { if (it < 0) itens.size else it } }
 
         private fun numero(codigo: String): Int = codigo.removePrefix(Pasta.PREFIXO).toIntOrNull() ?: 0
     }
