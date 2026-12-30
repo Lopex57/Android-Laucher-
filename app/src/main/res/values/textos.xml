@@ -44,6 +44,11 @@
     <string name="widget_tamanho_mudar">Mudar tamanho</string>
     <string name="widget_ajustes">Configurar</string>
     <string name="widget_outro">Adicionar outro</string>
+    <string name="widget_recentes">Corrigir recentes</string>
+    <string name="widget_relogio">Relógio e data</string>
+    <string name="widget_previsao">Previsão do tempo</string>
+    <string name="relogio_removido">O relógio foi removido e continua na lista de widgets</string>
+    <string name="previsao_removida">A previsão foi removida e continua na lista de widgets</string>
     <string name="widget_remover">Remover</string>
     <string name="widget_removido">Widget removido</string>
     <string name="widget_religar">Ligar os widgets</string>

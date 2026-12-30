@@ -273,9 +273,8 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.calendario_hoje).typeface = letraMedia
         hora.setOnClickListener { if (!fecharCalendario()) abrirCalendario() }
         data.setOnClickListener { if (!fecharCalendario()) abrirCalendario() }
-        hora.setOnLongClickListener {
-            transicao.desistir()
-            recentes.explicar()
+        for (vista in listOf(hora, data)) vista.setOnLongClickListener {
+            abrirOpcoesDo(Proprio.RELOGIO)
             true
         }
         findViewById<View>(R.id.definir_padrao).setOnClickListener { pedirParaSerPadrao() }
@@ -319,6 +318,7 @@ class MainActivity : Activity() {
             .replaceFirstChar { it.titlecase(idioma) }
         calendario.conferirDia()
         // A cada minuto: a cor do sol acompanha a hora, e a previsão é buscada de hora em hora.
+        if (preferencias.removido(Proprio.PREVISAO)) return
         mostrarTempo()
         clima.talvezBuscar()
     }
@@ -366,6 +366,16 @@ class MainActivity : Activity() {
             findViewById<View>(R.id.escolha_de_widget),
             inflar = { layout, pai -> inflar(layout, pai) },
             media = letraMedia,
+            proprios = {
+                Proprio.values().filter { preferencias.removido(it) }.map {
+                    it to getString(if (it == Proprio.RELOGIO) R.string.widget_relogio else R.string.widget_previsao)
+                }
+            },
+            amostra = { proprio, pai -> amostra(proprio, pai) },
+            aoTrazer = {
+                removerProprio(it, false)
+                mostrar(Tela.INICIO)
+            },
             aoEscolher = { widgets.adicionar(it) }
         )
         espaco.setOnLongClickListener {
@@ -389,6 +399,60 @@ class MainActivity : Activity() {
         // Um aviso por vez, e só até a pessoa conhecer o gesto: quem não quer widgets fica com o início limpo.
         val comDica = podeAdicionar && preferencias.dicasDeWidget > 0 && widgets.vitrine.widgets.isEmpty() && quantosAvisos() == 0
         findViewById<View>(R.id.dica_dos_widgets).visibility = if (comDica) View.VISIBLE else View.GONE
+    }
+
+    // O relógio e a previsão já vêm no início, mas também podem sair.
+
+    /** Com um só, ele fica no lugar de sempre. Sem nenhum, os outros widgets sobem. */
+    private fun arrumarCabecalho() {
+        val comRelogio = !preferencias.removido(Proprio.RELOGIO)
+        val comPrevisao = !preferencias.removido(Proprio.PREVISAO)
+        for (vista in partes(Proprio.RELOGIO)) vista.visibility = if (comRelogio) View.VISIBLE else View.INVISIBLE
+        for (vista in partes(Proprio.PREVISAO) + tempoToque) vista.visibility = if (comPrevisao) View.VISIBLE else View.INVISIBLE
+        findViewById<View>(R.id.cabecalho).visibility = if (comRelogio || comPrevisao) View.VISIBLE else View.GONE
+    }
+
+    private fun partes(proprio: Proprio): List<View> =
+        if (proprio == Proprio.RELOGIO) listOf(hora, data)
+        else listOf(tempoIcone, tempoAgora, findViewById<View>(R.id.tempo_extremos))
+
+    private fun removerProprio(proprio: Proprio, sim: Boolean) {
+        // O calendário abre pelo relógio, e os próximos dias, pela previsão.
+        fecharCalendario()
+        fecharDias()
+        preferencias.remover(proprio, sim)
+        arrumarCabecalho()
+        atualizarRelogio()
+    }
+
+    private fun abrirOpcoesDo(proprio: Proprio) {
+        val relogio = proprio == Proprio.RELOGIO
+        val lista = ArrayList<Opcao?>()
+        if (relogio) lista += Opcao(R.drawable.ic_recentes, R.string.widget_recentes) { recentes.explicar() }
+        lista += Opcao(R.drawable.ic_mais, R.string.widget_outro) { mostrar(Tela.WIDGETS) }
+        lista += null
+        lista += Opcao(R.drawable.ic_excluir, R.string.widget_remover) {
+            removerProprio(proprio, true)
+            mostrarRecado(getString(if (relogio) R.string.relogio_removido else R.string.previsao_removida)) { removerProprio(proprio, false) }
+        }
+        val cabecalho = findViewById<View>(R.id.cabecalho)
+        val copia = EspelhoDePartes(this, cabecalho, partes(proprio), getDrawable(R.drawable.moldura)!!, dp(12))
+        segurar(cabecalho, copia, lista, chave = null, aDireita = !relogio)
+        copia.background = null
+    }
+
+    private fun amostra(proprio: Proprio, pai: ViewGroup): View {
+        if (proprio == Proprio.RELOGIO) return inflar(R.layout.amostra_relogio, pai).also {
+            (it as TextView).text = hora.text
+            it.typeface = letraFina
+        }
+        val previsao = inflar(R.layout.amostra_previsao, pai)
+        val quadro = if (clima.cidade != null) clima.quadro() else null
+        previsao.findViewById<ImageView>(R.id.icone).setImageResource(quadro?.let { recurso(it.figura) } ?: R.drawable.tempo_sol_dia)
+        val grau = previsao.findViewById<TextView>(R.id.nome)
+        grau.text = quadro?.agora?.let { "$it°" } ?: "--°"
+        grau.typeface = letraFina
+        return previsao
     }
 
     private fun abrirOpcoesDoWidget(id: Int, vista: View) {
@@ -431,6 +495,11 @@ class MainActivity : Activity() {
             if (clima.cidade == null) mostrar(Tela.CIDADE)
             else if (!fecharDias()) abrirDias()
         }
+        tempoToque.setOnLongClickListener {
+            abrirOpcoesDo(Proprio.PREVISAO)
+            true
+        }
+        arrumarCabecalho()
         findViewById<View>(R.id.tempo_cidade).setOnClickListener { mostrar(Tela.CIDADE) }
         findViewById<View>(R.id.tempo_credito).setOnClickListener {
             abrirNoSistema(Intent(Intent.ACTION_VIEW, Uri.parse("https://open-meteo.com")), R.string.nao_abriu)
@@ -1178,10 +1247,10 @@ class MainActivity : Activity() {
     }
 
     /** Mostra as opções. Com uma [chave], continuar arrastando muda o item de lugar. */
-    private fun segurar(linha: View, copia: View, lista: List<Opcao?>, chave: String?, ponto: Int? = null) {
+    private fun segurar(linha: View, copia: View, lista: List<Opcao?>, chave: String?, ponto: Int? = null, aDireita: Boolean = false) {
         transicao.desistir()
         aperto.soltar()
-        opcoes.mostrar(linha, copia, lista, ponto)
+        opcoes.mostrar(linha, copia, lista, ponto, aDireita)
         chave?.let { ordem.oferecer(it) }
     }
 

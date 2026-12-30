@@ -25,10 +25,17 @@ class EscolhaDeWidget(
     private val tela: View,
     private val inflar: (Int, ViewGroup?) -> View,
     private val media: Typeface,
+    /** Os do próprio launcher que foram removidos, e a amostra de cada um. */
+    private val proprios: () -> List<Pair<Proprio, String>>,
+    private val amostra: (Proprio, ViewGroup) -> View,
+    private val aoTrazer: (Proprio) -> Unit,
     private val aoEscolher: (AppWidgetProviderInfo) -> Unit
 ) : BaseAdapter() {
-    /** Uma linha: o nome de um aplicativo ou, com [info], um widget dele. */
-    private class Linha(val nome: String, val info: AppWidgetProviderInfo? = null, val colunas: Int = 0, val linhas: Int = 0)
+    /** Uma linha: o nome de um aplicativo, um widget dele, com [info], ou um do launcher, com [proprio]. */
+    private class Linha(
+        val nome: String, val info: AppWidgetProviderInfo? = null, val colunas: Int = 0, val linhas: Int = 0,
+        val proprio: Proprio? = null
+    )
 
     /** O que o aplicativo mandou para representar o widget. As duas podem faltar. */
     private class Imagem(val figura: Drawable?, val icone: Drawable?)
@@ -49,13 +56,22 @@ class EscolhaDeWidget(
 
     init {
         lista.adapter = this
-        lista.setOnItemClickListener { _, _, posicao, _ -> linhas.getOrNull(posicao)?.info?.let(aoEscolher) }
+        lista.setOnItemClickListener { _, _, posicao, _ ->
+            val linha = linhas.getOrNull(posicao)
+            linha?.info?.let(aoEscolher)
+            linha?.proprio?.let(aoTrazer)
+        }
     }
 
     fun abrir() {
         val minha = ++vez
         vazio.visibility = View.GONE
         lista.setSelection(0)
+        // Os do launcher não dependem de ninguém, então aparecem na hora.
+        val daqui = proprios().map { (proprio, nome) -> Linha(nome, proprio = proprio) }
+        val doLauncher = if (daqui.isEmpty()) daqui else listOf(Linha(context.getString(R.string.nome_app))) + daqui
+        linhas = doLauncher
+        notifyDataSetChanged()
         fila.execute {
             val achadas = try {
                 procurar()
@@ -64,9 +80,9 @@ class EscolhaDeWidget(
             }
             principal.post {
                 if (minha != vez) return@post
-                linhas = achadas
+                linhas = doLauncher + achadas
                 notifyDataSetChanged()
-                vazio.visibility = if (achadas.isEmpty()) View.VISIBLE else View.GONE
+                vazio.visibility = if (linhas.isEmpty()) View.VISIBLE else View.GONE
             }
         }
     }
@@ -118,11 +134,11 @@ class EscolhaDeWidget(
     override fun getViewTypeCount(): Int = 2
     override fun getItemViewType(posicao: Int): Int = if (isEnabled(posicao)) 0 else 1
     override fun areAllItemsEnabled(): Boolean = false
-    override fun isEnabled(posicao: Int): Boolean = linhas.getOrNull(posicao)?.info != null
+    override fun isEnabled(posicao: Int): Boolean = linhas.getOrNull(posicao).let { it?.info != null || it?.proprio != null }
 
     override fun getView(posicao: Int, reaproveitada: View?, pai: ViewGroup?): View {
         val linha = linhas[posicao]
-        if (linha.info == null) {
+        if (!isEnabled(posicao)) {
             val titulo = reaproveitada ?: inflar(R.layout.item_dono_do_widget, pai)
             (titulo as TextView).text = linha.nome
             return titulo
@@ -131,11 +147,22 @@ class EscolhaDeWidget(
         val nome = vista.findViewById<TextView>(R.id.widget_nome)
         nome.text = linha.nome
         nome.typeface = media
-        vista.findViewById<TextView>(R.id.widget_tamanho).text = context.getString(R.string.widget_tamanho, linha.colunas, linha.linhas)
+        vista.findViewById<TextView>(R.id.widget_tamanho).text =
+            if (linha.info == null) "" else context.getString(R.string.widget_tamanho, linha.colunas, linha.linhas)
         val quadro = vista.findViewById<FrameLayout>(R.id.widget_quadro)
-        quadro.layoutParams.height = ((if (linha.linhas == 1) 72 else 136) * densidade).toInt()
-        mostrarImagem(posicao, linha.info, vista, quadro)
+        quadro.layoutParams.height = ((if (linha.linhas <= 1) 72 else 136) * densidade).toInt()
+        if (linha.info != null) mostrarImagem(posicao, linha.info, vista, quadro)
+        linha.proprio?.let { mostrarAmostra(it, vista, quadro) }
         return vista
+    }
+
+    private fun mostrarAmostra(proprio: Proprio, vista: View, quadro: FrameLayout) {
+        val marca = vez to proprio
+        if (quadro.tag == marca) return
+        quadro.tag = marca
+        quadro.removeAllViews()
+        vista.findViewById<ImageView>(R.id.widget_imagem).setImageDrawable(null)
+        quadro.addView(amostra(proprio, quadro))
     }
 
     private fun mostrarImagem(posicao: Int, info: AppWidgetProviderInfo, vista: View, quadro: FrameLayout) {

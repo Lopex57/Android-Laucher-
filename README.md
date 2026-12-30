@@ -33,7 +33,9 @@ Para os detalhes de cada parte, veja a [documentação completa](docs/DOCUMENTAC
 | Escolher a cidade da previsão | Tocar na previsão, à direita do relógio |
 | Ver os próximos cinco dias | Tocar na previsão. Tocar de novo fecha |
 | Trocar a cidade | Abrir os próximos dias e tocar no nome da cidade |
-| Destravar os aplicativos recentes | Segurar o relógio e seguir a orientação |
+| Remover o relógio ou a previsão | Segurar um deles e tocar em "Remover" |
+| Trazer de volta | Segurar o espaço vazio, tocar em "Adicionar widget" e escolher no grupo "Início" |
+| Destravar os aplicativos recentes | Segurar o relógio e tocar em "Corrigir recentes" |
 
 ## Como instalar
 
@@ -150,6 +152,7 @@ O arquivo sai em `app/build/outputs/apk/debug`. Para rodar os testes, use `./gra
 
 | Versão | O que mudou |
 |---|---|
+| 1.10 | Relógio e previsão podem ser removidos e trazidos de volta, cada um separado |
 | 1.9 | Widgets de outros aplicativos no início, sem cor ou com as cores originais |
 | 1.8.2 | Correção da falha ao abrir e tela de socorro, que mostra o erro e os aplicativos se algo falhar |
 | 1.8 | Calendário ao tocar no horário, com feriados nacionais, os de Londrina e datas importantes. Fechava ao abrir: use a 1.8.2 |
