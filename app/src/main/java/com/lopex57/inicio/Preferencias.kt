@@ -41,9 +41,37 @@ class Preferencias(context: Context) {
         get() = dados.getLong("previsao_tentada", -1L).takeIf { it >= 0 }
         set(valor) = dados.edit().putLong("previsao_tentada", valor ?: -1L).apply()
 
+    var vitrine: Vitrine
+        get() = Vitrine.ler(dados.getString("widgets", null))
+        set(valor) = dados.edit().putString("widgets", valor.guardar()).apply()
+
+    /** O widget que ainda espera a resposta de uma tela do Android ou do aplicativo dele. */
+    var widgetPendente: Widget?
+        get() = Vitrine.ler(dados.getString("widget_pendente", null)).widgets.firstOrNull()
+        set(valor) = dados.edit().putString("widget_pendente", valor?.let { Vitrine(listOf(it)).guardar() }).apply()
+
+    /** Verdadeiro depois de uma falha do launcher, até os widgets serem ligados de novo. */
+    var widgetsDesligados: Boolean
+        get() = dados.getBoolean(WIDGETS_DESLIGADOS, false)
+        set(valor) = dados.edit().putBoolean(WIDGETS_DESLIGADOS, valor).apply()
+
+    /** Quantas vezes a dica dos widgets ainda aparece. */
+    var dicasDeWidget: Int
+        get() = dados.getInt("dicas_de_widget", 10)
+        set(valor) = dados.edit().putInt("dicas_de_widget", valor).apply()
+
     /** O desenho escolhido para um aplicativo, pela chave, ou para uma pasta, pelo código. */
     fun desenho(de: String): Desenho? = Desenho.porCodigo(dados.getString("desenho:$de", null))
 
     fun salvarDesenho(de: String, desenho: Desenho?) =
         dados.edit().putString("desenho:$de", desenho?.name).apply()
+
+    companion object {
+        private const val WIDGETS_DESLIGADOS = "widgets_desligados"
+
+        /** Grava na hora, porque o processo está para ser encerrado. */
+        fun desligarWidgets(context: Context) {
+            context.getSharedPreferences("inicio", Context.MODE_PRIVATE).edit().putBoolean(WIDGETS_DESLIGADOS, true).commit()
+        }
+    }
 }

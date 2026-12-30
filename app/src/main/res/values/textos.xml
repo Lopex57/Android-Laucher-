@@ -32,6 +32,25 @@
     <string name="tempo_credito">Dados: Open-Meteo</string>
     <string name="tempo_indisponivel">Previsão indisponível agora</string>
 
+    <!-- Widgets -->
+    <string name="adicionar_widget">Adicionar widget</string>
+    <string name="dica_widget">Segure aqui para adicionar um widget</string>
+    <string name="espaco_widgets">Espaço dos widgets. Toque duas vezes e segure para adicionar</string>
+    <string name="escolher_widget">Escolher widget</string>
+    <string name="nenhum_widget">Nenhum aplicativo instalado oferece widgets</string>
+    <string name="widget_tamanho">%1$d × %2$d</string>
+    <string name="widget_preto_e_branco">Preto e branco</string>
+    <string name="widget_cores">Cores originais</string>
+    <string name="widget_tamanho_mudar">Mudar tamanho</string>
+    <string name="widget_ajustes">Configurar</string>
+    <string name="widget_outro">Adicionar outro</string>
+    <string name="widget_remover">Remover</string>
+    <string name="widget_removido">Widget removido</string>
+    <string name="widget_religar">Ligar os widgets</string>
+    <string name="widget_nao_coube">Não há espaço para este widget. Diminua ou remova outro primeiro</string>
+    <string name="widget_falhou">Não foi possível abrir este widget</string>
+    <string name="widgets_desligados">O Início falhou, e os widgets foram desligados. Segure o espaço vazio para ligar</string>
+
     <!-- Tela de socorro -->
     <string name="socorro_titulo">O Início encontrou um erro</string>
     <string name="socorro_texto">Toque em Copiar o erro e cole na conversa com quem cuida do launcher. Enquanto isso, seus aplicativos estão aqui embaixo.</string>

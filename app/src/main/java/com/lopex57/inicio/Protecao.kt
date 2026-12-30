@@ -21,6 +21,8 @@ class Protecao : Application() {
         val doAndroid = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { linha, erro ->
             try {
+                // Se a culpa for de um widget, tentar de novo com ele falharia sempre.
+                Preferencias.desligarWidgets(this)
                 val pedido = Intent(this, Socorro::class.java)
                     .putExtra(Socorro.ERRO, relato(erro))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

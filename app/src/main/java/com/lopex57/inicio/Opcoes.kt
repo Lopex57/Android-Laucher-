@@ -68,9 +68,15 @@ class Opcoes(private val camada: Camada, private val inflar: (Int, ViewGroup) ->
      * Mostra as opções deste item, da mais para a menos usada. Um nulo é um traço que separa.
      *
      * @param copia a mesma linha, montada de novo, para ficar por cima da sombra
+     * @param ponto a altura do dedo, para opções que não são de nenhum item
      */
-    fun mostrar(linha: View, copia: View, opcoes: List<Opcao?>) {
+    fun mostrar(linha: View, copia: View, opcoes: List<Opcao?>, ponto: Int? = null) {
         lembrarDoLugar(linha, copia)
+        if (ponto != null) {
+            topoDaLinha = ponto
+            alturaDaLinha = 0
+            lugarDaCopia.removeAllViews()
+        }
         barra.removeAllViews()
         val vistas = opcoes.map { if (it == null) inflar(R.layout.item_traco, barra) else montar(it) }
         // As linhas têm altura fixa, então dá para medir antes de ir para a tela.
