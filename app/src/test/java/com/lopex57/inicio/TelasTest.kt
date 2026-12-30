@@ -34,23 +34,42 @@ class TelasTest {
         }
     }
 
-    /** As listas começam 4 dp antes da margem; a tela em volta não pode cortar essa parte. */
+    /** As listas começam antes da margem; a tela em volta não pode cortar essa parte. */
     @Test fun aTelaEmVoltaNaoCortaAsListas() {
-        for ((arquivo, id) in listOf("tela_inicio.xml" to "inicio", "tela_busca.xml" to "busca", "tela_pasta.xml" to "pasta")) {
+        for ((arquivo, id) in listOf("tela_inicio.xml" to "inicio", "tela_pasta.xml" to "pasta")) {
             assertEquals(arquivo, "false", vista(arquivo, id).getAttribute("android:clipToPadding"))
         }
-        assertEquals("@dimen/recuo_dos_icones", vista("tela_inicio.xml", "favoritos").getAttribute("android:layout_marginStart"))
-        for ((arquivo, id) in listOf("tela_busca.xml" to "lista", "tela_pasta.xml" to "pasta_lista")) {
-            val pai = vista(arquivo, id).parentNode as Element
-            assertEquals(arquivo, "@dimen/recuo_dos_icones", pai.getAttribute("android:layout_marginStart"))
+        val pai = vista("tela_pasta.xml", "pasta_lista").parentNode as Element
+        assertEquals("@dimen/recuo_dos_icones", pai.getAttribute("android:layout_marginStart"))
+    }
+
+    /** No início, na lista e nos resultados, o ícone começa no mesmo ponto: 4 dp antes da margem de 32. */
+    @Test fun osIconesDasTresListasFicamAlinhados() {
+        val medidas = File(res, "values/medidas.xml").readText()
+        fun medida(nome: String) = Regex("name=\"$nome\">(-?\\d+)dp<").find(medidas)!!.groupValues[1].toInt()
+        for (arquivo in listOf("item_app.xml", "item_favorito.xml")) {
+            assertEquals(arquivo, "@dimen/folga_da_linha", elementos(arquivo).first().getAttribute("android:paddingStart"))
         }
+        assertEquals("@dimen/recuo_da_linha", vista("tela_inicio.xml", "favoritos").getAttribute("android:layout_marginStart"))
+        for (id in listOf("lista", "achados")) {
+            assertEquals(id, "@dimen/margem_da_linha", vista("tela_busca.xml", id).getAttribute("android:layout_marginStart"))
+        }
+        assertEquals(28, 32 + medida("recuo_da_linha") + medida("folga_da_linha"))
+        assertEquals(28, medida("margem_da_linha") + medida("folga_da_linha"))
+    }
+
+    /** O melhor resultado tem de continuar junto do campo quando o teclado abre. */
+    @Test fun osResultadosFicamPresosEmbaixo() {
+        val lista = vista("tela_busca.xml", "achados")
+        assertEquals("true", lista.getAttribute("android:stackFromBottom"))
+        assertEquals("alwaysScroll", lista.getAttribute("android:transcriptMode"))
     }
 
     /** A medida da vista é a mesma que o conversor lê, então a imagem nunca é esticada. */
     @Test fun aMedidaDosIconesFicaEmUmLugarSo() {
         val onde = listOf(
             Triple("item_favorito.xml", "icone", "icone_inicio"),
-            Triple("item_app.xml", "icone", "icone_lista"),
+            Triple("item_app.xml", "icone", "icone_inicio"),
             Triple("item_escolha.xml", "icone", "icone_lista"),
             Triple("tela_trocar.xml", "previa", "icone_previa")
         )

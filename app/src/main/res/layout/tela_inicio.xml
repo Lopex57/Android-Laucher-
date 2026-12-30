@@ -40,7 +40,7 @@
                     android:layout_alignParentTop="true"
                     android:layout_marginStart="-4dp"
                     android:includeFontPadding="false"
-                    android:letterSpacing="-0.045"
+                    android:letterSpacing="-0.05"
                     android:textColor="@color/texto"
                     android:textSize="88dp" />
 
@@ -229,12 +229,14 @@
             android:layout_marginBottom="12dp" />
     </FrameLayout>
 
-    <LinearLayout
+    <!-- As linhas são postas por Fileira.kt, que também diz a altura. -->
+    <FrameLayout
         android:id="@+id/favoritos"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/recuo_dos_icones"
-        android:orientation="vertical" />
+        android:layout_height="0dp"
+        android:layout_marginStart="@dimen/recuo_da_linha"
+        android:layout_marginEnd="@dimen/recuo_da_linha"
+        android:clipChildren="false" />
 
     <!-- Com uma pasta aberta, os avisos dão lugar aos aplicativos dela. -->
     <LinearLayout

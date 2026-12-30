@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nome_app">Início</string>
-    <string name="buscar">Buscar aplicativo</string>
+    <string name="aplicativos">Aplicativos</string>
+    <string name="buscar">Buscar</string>
+    <string name="fechar_busca">Fechar a busca</string>
     <string name="nenhum">Nenhum aplicativo com esse nome</string>
-    <string name="segure">Segure um aplicativo para ver as opções</string>
     <string name="trocar">Trocar ícone</string>
     <string name="escolha">Escolha um desenho</string>
     <string name="usar">Usar este ícone</string>
@@ -31,16 +32,16 @@
     <string name="tempo_credito">Dados: Open-Meteo</string>
     <string name="tempo_indisponivel">Previsão indisponível agora</string>
 
-    <!-- Barrinha de opções. A quebra deixa as opções com a mesma forma, com três ou cinco. -->
-    <string name="opcao_por_no_inicio">Pôr no\ninício</string>
-    <string name="opcao_tirar_do_inicio">Tirar do\ninício</string>
-    <string name="opcao_por_em_pasta">Pôr em\npasta</string>
-    <string name="opcao_tirar_da_pasta">Tirar da\npasta</string>
-    <string name="opcao_trocar">Trocar\nícone</string>
+    <!-- Opções ao segurar um item -->
+    <string name="opcao_por_no_inicio">Pôr no início</string>
+    <string name="opcao_tirar_do_inicio">Tirar do início</string>
+    <string name="opcao_por_em_pasta">Pôr em pasta</string>
+    <string name="opcao_tirar_da_pasta">Tirar da pasta</string>
+    <string name="opcao_trocar">Trocar ícone</string>
     <string name="opcao_atualizar">Atualizar</string>
     <string name="opcao_excluir">Excluir</string>
-    <string name="opcao_editar_pasta">Editar\npasta</string>
-    <string name="opcao_desfazer_pasta">Desfazer\npasta</string>
+    <string name="opcao_editar_pasta">Editar pasta</string>
+    <string name="opcao_desfazer_pasta">Desfazer pasta</string>
 
     <!-- Pastas -->
     <string name="nova_pasta">Nova pasta</string>

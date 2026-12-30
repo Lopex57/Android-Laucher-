@@ -3,7 +3,9 @@
     android:layout_width="match_parent"
     android:layout_height="64dp"
     android:gravity="center_vertical"
-    android:orientation="horizontal">
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/folga_da_linha"
+    android:paddingEnd="16dp">
 
     <ImageView
         android:id="@+id/icone"

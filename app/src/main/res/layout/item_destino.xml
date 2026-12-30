@@ -4,8 +4,8 @@
     android:layout_height="56dp"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="20dp"
-    android:paddingEnd="20dp">
+    android:paddingStart="@dimen/folga_da_linha"
+    android:paddingEnd="16dp">
 
     <ImageView
         android:id="@+id/icone"
@@ -17,7 +17,7 @@
         android:id="@+id/nome"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
+        android:layout_marginStart="22dp"
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="1"

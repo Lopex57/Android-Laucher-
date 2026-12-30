@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -68,9 +69,12 @@ class Catalogo(
         fila.shutdownNow()
     }
 
-    /** Devolve falso se o aplicativo não pôde ser aberto. */
-    fun abrir(app: App, origem: Rect?): Boolean = try {
-        launcherApps.startMainActivity(app.componente, app.usuario, origem, null)
+    /**
+     * Abre o aplicativo. As [opcoes] dizem ao Android de onde a janela dele cresce.
+     * Devolve falso se não foi possível.
+     */
+    fun abrir(app: App, origem: Rect?, opcoes: Bundle?): Boolean = try {
+        launcherApps.startMainActivity(app.componente, app.usuario, origem, opcoes)
         true
     } catch (e: RuntimeException) {
         false

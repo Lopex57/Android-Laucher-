@@ -248,12 +248,12 @@ class PastasTest {
     // ---------- Contas das telas ----------
 
     @Test fun oPainelApareceAcimaOuAbaixoSemSairDaTela() {
-        assertEquals("acima da linha", 516, lugarDoPainel(topoDaLinha = 600, alturaDaLinha = 64, painel = 84, tela = 900))
-        assertEquals("encostado no topo", 0, lugarDoPainel(84, 64, 84, 900))
-        assertEquals("sem espaço em cima, vai para baixo", 124, lugarDoPainel(60, 64, 84, 900))
-        assertEquals("abaixo ainda cabe", 438, lugarDoPainel(380, 58, 400, 900))
-        assertEquals("painel alto no meio da tela não passa do fim", 400, lugarDoPainel(480, 58, 500, 900))
-        assertEquals("maior que a tela, começa no topo", 0, lugarDoPainel(100, 58, 1000, 900))
+        assertEquals("acima da linha", 516, lugarDoMenu(topo = 600, linha = 64, menu = 84, tela = 900, folga = 0).y)
+        assertEquals("encostado no topo", 0, lugarDoMenu(84, 64, 84, 900, 0).y)
+        assertEquals("sem espaço em cima, vai para baixo", 124, lugarDoMenu(60, 64, 84, 900, 0).y)
+        assertEquals("abaixo ainda cabe", 438, lugarDoMenu(380, 58, 400, 900, 0).y)
+        assertEquals("painel alto no meio da tela não passa do fim", 400, lugarDoMenu(480, 58, 500, 900, 0).y)
+        assertEquals("maior que a tela, começa no topo", 0, lugarDoMenu(100, 58, 1000, 900, 0).y)
     }
 
     @Test fun aPastaCabeEmTelasMenores() {
@@ -263,5 +263,23 @@ class PastasTest {
         assertEquals("nunca menor do que dá para tocar", 40, alturaDaLinha(560, 9))
         assertEquals(64, alturaDaLinha(560, 0))
         assertEquals("em 640 dp, os próximos dias abrem com pelo menos um", 48, alturaDaLinha(640 - UM_DIA, 5))
+    }
+
+    // ---------- Ordem ----------
+
+    @Test
+    fun `mudar a ordem leva os itens e mantem as pastas`() {
+        val pastas = listOf(Pasta("pasta:1", "Um", listOf("x")), Pasta("pasta:2", "Dois", listOf("y")))
+        val antes = Arrumacao(listOf("a", "pasta:1", "b", "pasta:2"), pastas)
+        val nova = antes.ordenar(listOf("pasta:2", "a", "b", "pasta:1"))
+        assertEquals(listOf("pasta:2", "a", "b", "pasta:1"), nova.itens)
+        assertEquals(listOf("Dois", "Um"), nova.pastas.map { it.nome })
+        assertEquals(listOf("y"), nova.pastas.first().apps)
+    }
+
+    @Test
+    fun `uma ordem incompleta ou estranha nao perde nem inventa itens`() {
+        val antes = Arrumacao(listOf("a", "b", "c"), emptyList())
+        assertEquals(listOf("c", "a", "b"), antes.ordenar(listOf("c", "z", "c")).itens)
     }
 }

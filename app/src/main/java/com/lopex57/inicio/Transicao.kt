@@ -20,7 +20,8 @@ import android.widget.ListView
 class Transicao(
     private val inicio: View,
     private val busca: View,
-    private val lista: ListView,
+    /** A lista que está à mostra: a completa ou a dos resultados. */
+    private val qualLista: () -> ListView,
     private val cancelarToque: (MotionEvent) -> Unit,
     private val aoComecar: () -> Unit,
     private val aoParar: (aberta: Boolean, comDedo: Boolean) -> Unit
@@ -32,6 +33,9 @@ class Transicao(
     private val quadros = Choreographer.getInstance()
     private val rastreador = VelocityTracker.obtain()
     private val lugar = IntArray(2)
+
+    private val lista: ListView
+        get() = qualLista()
 
     private var dedo = 0
     private var arrastando = false
@@ -120,7 +124,7 @@ class Transicao(
         }
     }
 
-    /** Some com as duas telas, para dar lugar à de trocar ícone. */
+    /** Some com as duas telas, para dar lugar a uma das outras. */
     fun esconder() {
         inicio.visibility = View.INVISIBLE
         busca.visibility = View.INVISIBLE
@@ -196,9 +200,6 @@ class Transicao(
 
     /** O mesmo relógio dos toques e dos quadros da tela. */
     private fun instante(): Long = SystemClock.uptimeMillis() * NANOS
-
-    private fun trecho(parte: Float, de: Float, ate: Float): Float =
-        ((parte - de) / (ate - de)).coerceIn(0f, 1f)
 
     private fun reservado(toque: MotionEvent): Boolean =
         toque.y < reservaDeCima || toque.y >= inicio.rootView.height - reservaDeBaixo

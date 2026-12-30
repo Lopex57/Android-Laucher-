@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rola junto com a lista de aplicativos. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/titulo_da_lista"
+    android:layout_width="match_parent"
+    android:layout_height="97dp"
+    android:gravity="bottom"
+    android:letterSpacing="-0.02"
+    android:maxLines="1"
+    android:paddingStart="16dp"
+    android:paddingBottom="19dp"
+    android:text="@string/aplicativos"
+    android:textColor="@color/texto"
+    android:textSize="34dp" />
