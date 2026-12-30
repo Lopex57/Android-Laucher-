@@ -44,17 +44,18 @@
     <string name="opcao_desfazer_pasta">Desfazer pasta</string>
 
     <!-- Pastas -->
+    <string name="icone_da_pasta">Ícone da pasta</string>
+    <string name="escolher_icone">Escolher o ícone da pasta</string>
+    <string name="so_a_pasta">Só a pasta</string>
     <string name="nova_pasta">Nova pasta</string>
     <string name="editar_pasta">Editar pasta</string>
     <string name="qual_pasta">Pôr %1$s em qual pasta?</string>
     <string name="adicionar">Adicionar aplicativos</string>
     <string name="nome_da_pasta">Nome da pasta</string>
-    <string name="escolha_aplicativos">Escolha os aplicativos</string>
     <string name="conta_da_pasta">%1$d de %2$d</string>
     <string name="criar_pasta">Criar pasta</string>
     <string name="salvar">Salvar</string>
     <string name="no_inicio">no início</string>
-    <string name="na_pasta">em %1$s</string>
     <string name="uma_pasta">Pasta %1$s</string>
     <string name="fechar_pasta">Fechar a pasta %1$s</string>
     <string name="marcado">%1$s, marcado</string>
@@ -66,9 +67,10 @@
     <string name="foi_para_inicio">%1$s foi para o início</string>
     <string name="voltou_para_inicio">%1$s voltou para o início</string>
     <string name="saiu_do_inicio">%1$s saiu do início e continua na lista de aplicativos</string>
-    <string name="saiu_da_pasta">%1$s saiu da pasta e continua na lista de aplicativos</string>
-    <string name="pasta_desfeita">%1$s foi desfeita. Os aplicativos continuam na lista</string>
+    <string name="voltou_para_lista">%1$s voltou para a lista de aplicativos</string>
+    <string name="pasta_desfeita">%1$s foi desfeita. Os aplicativos voltaram para a lista</string>
     <string name="pasta_cheia">%1$s já tem %2$d aplicativos</string>
     <string name="limite_da_pasta">Cada pasta leva até %1$d aplicativos</string>
-    <string name="cheio_ao_criar">O início já tem cinco itens. Ponha um deles na pasta ou tire um primeiro</string>
+    <string name="pasta_criada">%1$s foi criada</string>
+    <string name="pasta_criada_na_lista">O início já tem cinco itens. %1$s ficou na lista de aplicativos</string>
 </resources>

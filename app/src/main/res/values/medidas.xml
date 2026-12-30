@@ -6,6 +6,11 @@
     <dimen name="icone_lista">30dp</dimen>
     <dimen name="icone_previa">88dp</dimen>
 
+    <!-- A pasta em tamanho grande e o desenho dentro dela, na mesma proporção dos ícones
+         pasta_*.xml: metade do tamanho, 6/24 da esquerda e 7,3/24 do alto. -->
+    <dimen name="pasta_previa">112dp</dimen>
+    <dimen name="dentro_previa">56dp</dimen>
+
     <!-- As linhas do início e da lista de aplicativos vão até 16 dp da beirada da tela, para
          terem folga em volta quando ganham fundo. O ícone fica 12 dp para dentro: 4 dp
          antes da margem de 32, que é a borda vazia dele. -->

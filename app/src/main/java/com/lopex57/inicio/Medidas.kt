@@ -33,6 +33,17 @@ fun alturaDaLinha(telaEmDp: Int, linhas: Int): Int =
     if (linhas == 0) LINHA_NORMAL
     else ((telaEmDp - FORA_DA_LISTA) / linhas).coerceIn(MENOR_LINHA, LINHA_NORMAL)
 
+/** O mesmo para uma pasta aberta na lista, onde não há relógio. */
+fun alturaNaLista(telaEmDp: Int, linhas: Int): Int =
+    if (linhas == 0) LINHA_DA_LISTA
+    else ((telaEmDp - FORA_DA_ABERTA) / linhas).coerceIn(MENOR_LINHA, LINHA_DA_LISTA)
+
+/** A mesma altura do item_app.xml. */
+const val LINHA_DA_LISTA = 60
+
+/** O recado, a margem de baixo e as barras do Android, em dp. */
+private const val FORA_DA_ABERTA = 200
+
 /** A mesma altura do item_favorito.xml. */
 const val LINHA_NORMAL = 64
 private const val MENOR_LINHA = 40

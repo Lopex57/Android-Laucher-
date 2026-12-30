@@ -71,7 +71,9 @@ class TelasTest {
             Triple("item_favorito.xml", "icone", "icone_inicio"),
             Triple("item_app.xml", "icone", "icone_inicio"),
             Triple("item_escolha.xml", "icone", "icone_lista"),
-            Triple("tela_trocar.xml", "previa", "icone_previa")
+            Triple("tela_trocar.xml", "previa", "icone_previa"),
+            Triple("tela_trocar.xml", "previa_pasta", "pasta_previa"),
+            Triple("tela_trocar.xml", "previa_dentro", "dentro_previa")
         )
         val medidas = File(res, "values/medidas.xml").readText()
         for ((arquivo, id, medida) in onde) {
@@ -112,6 +114,19 @@ class TelasTest {
         val dentro = pai.getElementsByTagName("*")
         val nomes = (0 until dentro.length).map { (dentro.item(it) as Element).getAttribute("android:id") }
         assertTrue("$nomes", "@+id/data" in nomes && "@+id/espaco" in nomes)
+    }
+
+    /** O contorno de pasta nunca some, e o desenho de dentro é o mesmo que os aplicativos usam. */
+    @Test fun oIconeDaPastaMostraSempreAPasta() {
+        fun tracos(arquivo: String) = Regex("pathData=\"([^\"]+)\"").findAll(File(res, "drawable/$arquivo").readText()).map { it.groupValues[1] }.toList()
+        val contorno = tracos("ic_pasta.xml").single()
+        val codigo = File(res, "../java/com/lopex57/inicio/Desenho.kt").readText()
+        val nomes = Regex("R\\.drawable\\.desenho_(\\w+), R\\.drawable\\.pasta_(\\w+)").findAll(codigo).map { it.groupValues[1] to it.groupValues[2] }.toList()
+        assertEquals(35, nomes.size)
+        for ((desenho, pasta) in nomes) {
+            assertEquals(desenho, pasta)
+            assertEquals(pasta, listOf(contorno) + tracos("desenho_$desenho.xml"), tracos("pasta_$pasta.xml"))
+        }
     }
 
     /** O tamanho do nome na tela é o mesmo que a regra das pastas usa para cortar. */

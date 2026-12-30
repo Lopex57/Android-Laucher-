@@ -17,7 +17,7 @@ class Item(
 )
 
 /**
- * Os itens do início, que deslizam de um lugar para outro em vez de trocar de uma vez.
+ * Os itens do início ou de uma pasta aberta na lista, que deslizam de um lugar para outro em vez de trocar de uma vez.
  *
  * Cada linha é reconhecida pela chave. Quem continua desliza até o lugar novo, quem sai
  * some, e só então quem entra aparece, para os nomes não se cruzarem. Como cada uma anda
@@ -29,8 +29,8 @@ class Item(
 class Fileira(
     private val area: FrameLayout,
     private val inflar: () -> View,
-    /** Avisa quanto o resto da tela deve aparecer enquanto um item é arrastado. */
-    private val aoEscurecer: (Float) -> Unit
+    /** Avisa a cada quadro quanto o resto da tela deve aparecer: menos enquanto um item é arrastado. */
+    private val aoPintar: (Float) -> Unit
 ) {
     private class Linha(val vista: View, var item: Item) {
         val icone: ImageView = vista.findViewById(R.id.icone)
@@ -78,6 +78,11 @@ class Fileira(
     var arrastando = false
         private set
 
+    val parada: Boolean
+        get() = linhas.all { it.y.parada && it.vez.parada && !it.trocando }
+
+    fun tem(chave: String): Boolean = linhas.any { it.item.chave == chave }
+
     /** A altura de cada linha, em pontos. */
     var altura = 0
         set(valor) {
@@ -93,14 +98,33 @@ class Fileira(
     val total: Int
         get() = quantos * altura
 
+    /** Fica só com este item, no lugar em que ele já aparecia em outra parte da tela. */
+    fun comecar(item: Item, y: Float) {
+        limpar()
+        criar(item).y.encaixar(y)
+        arrumar()
+    }
+
+    fun limpar() {
+        pousar()
+        arrastando = false
+        daPasta = null
+        linhas.clear()
+        area.removeAllViews()
+    }
+
     /**
      * Mostra estes itens.
      *
      * @param pasta a chave da pasta que está abrindo ou fechando: os itens dela saem de lá
      *     ou voltam para lá
      * @param desceu quanto a base da fileira muda de lugar agora, em pontos
+     * @param pousa onde a pasta que fecha termina, se não for no lugar dela na fileira
      */
-    fun mostrar(itens: List<Item>, comMovimento: Boolean, pasta: String? = null, abre: Boolean = false, desceu: Int = 0) {
+    fun mostrar(
+        itens: List<Item>, comMovimento: Boolean, pasta: String? = null, abre: Boolean = false,
+        desceu: Int = 0, pousa: Float? = null
+    ) {
         val antes = linhas.associateBy { it.item.chave }
         if (desceu != 0) for (linha in linhas) linha.y.deslocar(-desceu.toFloat())
         if (pasta != null) daPasta = antes[pasta]
@@ -114,12 +138,12 @@ class Fileira(
             val destino = when {
                 pasta == null -> linha.y.x
                 abre -> linha.y.x + desvio(linha.lugar < lugarAntigo)
-                else -> alvo(lugarNovo, itens.size)
+                else -> pousa ?: alvo(lugarNovo, itens.size)
             }
             movimento.ir(linha.y, destino, 0.38f)
         }
         for ((i, item) in itens.withIndex()) {
-            val alvo = alvo(i, itens.size)
+            val alvo = pousa?.takeIf { item.chave == pasta } ?: alvo(i, itens.size)
             val velha = antes[item.chave]
             val linha = velha ?: criar(item)
             linha.lugar = i
@@ -319,7 +343,7 @@ class Fileira(
             it.scaleX = 1f + 0.02f * quanto
             it.scaleY = 1f + 0.02f * quanto
         }
-        aoEscurecer(outros.x.coerceIn(0f, 1f))
+        aoPintar(outros.x.coerceIn(0f, 1f))
     }
 
     /** Quem está entrando espera a linha da pasta passar, para os nomes não se cruzarem. */

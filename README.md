@@ -5,7 +5,7 @@ Launcher minimalista para Android, feito para reduzir distração. Substitui a t
 - Android 8.0 ou mais novo
 - Kotlin, sem nenhuma biblioteca externa
 - Internet só para a previsão, no [Open-Meteo](https://open-meteo.com), com a cidade que você digita. Sem acesso à localização, contatos ou arquivos
-- Instalador com cerca de 330 KB
+- Instalador com cerca de 380 KB
 
 Para os detalhes de cada parte, veja a [documentação completa](docs/DOCUMENTACAO.md).
 
@@ -13,7 +13,7 @@ Para os detalhes de cada parte, veja a [documentação completa](docs/DOCUMENTAC
 
 | O que fazer | Como |
 |---|---|
-| Abrir um aplicativo ou uma pasta do início | Tocar |
+| Abrir um aplicativo ou uma pasta, no início ou na lista | Tocar |
 | Fechar a pasta | Tocar na seta, no espaço vazio, ou usar o voltar |
 | Ver todos os aplicativos | Arrastar para cima no início |
 | Voltar ao início | Puxar a lista para baixo |
@@ -22,8 +22,9 @@ Para os detalhes de cada parte, veja a [documentação completa](docs/DOCUMENTAC
 | Abrir o melhor resultado, que fica junto do campo | Confirmar no teclado |
 | Pôr ou tirar do início, trocar o ícone, atualizar ou excluir | Segurar o aplicativo e escolher a opção |
 | Mudar a ordem do início | Segurar um item e continuar arrastando |
-| Criar uma pasta ou pôr em uma que já existe | Segurar o aplicativo e escolher "Pôr em pasta" |
-| Mudar o nome, os aplicativos ou o ícone de uma pasta, ou desfazê-la | Segurar a pasta |
+| Criar uma pasta | Tocar no botão ao lado do título da lista, ou segurar um aplicativo e escolher "Pôr em pasta" |
+| Pôr em uma pasta que já existe | Segurar o aplicativo e escolher "Pôr em pasta" |
+| Mudar o ícone, o nome ou os aplicativos de uma pasta, pôr no início ou desfazer | Segurar a pasta |
 | Desistir depois de mudar um aplicativo de lugar ou desfazer uma pasta | Tocar em "Voltar atrás", que aparece por seis segundos |
 | Escolher a cidade da previsão | Tocar na previsão, à direita do relógio |
 | Ver os próximos cinco dias | Tocar na previsão. Tocar de novo fecha |
@@ -54,7 +55,7 @@ flowchart LR
     C --> E[(Ícones prontos<br>em arquivo)]
     B --> F[MainActivity<br>cinco telas]
     G[(Preferencias)] <--> F
-    P[Pastas<br>regras do início] <--> F
+    P[Pastas<br>regras das pastas] <--> F
     H[Open-Meteo] --> I[Clima]
     I --> J[Tempo]
     J --> F
@@ -65,12 +66,12 @@ flowchart LR
 2. **`Conversor`** transforma cada ícone em uma versão de uma cor só, no tamanho exato de cada tela, e guarda o resultado em arquivo. Cada ícone é convertido uma vez por versão do aplicativo.
 3. **`Traco`** separa o símbolo do fundo quando o aplicativo não traz um desenho de uma cor, e **`Enquadramento`** garante que ele apareça inteiro e nítido.
 4. **`MainActivity`** recebe a lista pronta e desenha as telas.
-5. **`Pastas`** tem as regras do início: quantos itens cabem e onde cada aplicativo fica. **`Preferencias`** guarda o resultado e os ícones trocados.
+5. **`Pastas`** tem as regras do início e das pastas: quantos itens cabem e onde cada aplicativo fica. **`Preferencias`** guarda o resultado e os ícones trocados.
 6. **`Gaveta`** faz as contas do arrasto entre o início e a lista, e **`Transicao`** as aplica na tela.
 7. **`Recentes`** orienta quando os aplicativos recentes travam.
 8. **`FundoPreto`** troca o papel de parede, só quando você pede.
 9. **`Opcoes`** mostra as opções e a pergunta "em qual pasta?", **`Formulario`** é a tela de criar e editar uma pasta, e **`Recado`** traz o "Voltar atrás".
-10. **`Mola`** faz as contas de cada movimento, e **`Movimento`** as leva para o ritmo da tela. **`Aperto`** responde ao toque, **`Fileira`** desliza os itens do início, **`Ordem`** muda a ordem deles, **`Letras`** cuida da faixa de letras e **`Teclado`** faz o campo de busca subir junto com o teclado.
+10. **`Mola`** faz as contas de cada movimento, e **`Movimento`** as leva para o ritmo da tela. **`Aperto`** responde ao toque, **`Fileira`** desliza os itens do início, **`PastaNaLista`** abre as pastas na lista, **`Ordem`** muda a ordem deles, **`Letras`** cuida da faixa de letras e **`Teclado`** faz o campo de busca subir junto com o teclado.
 11. **`Clima`** busca a previsão e as cidades, e **`Tempo`** decide o que mostrar e com que desenho. **`Json`** lê as respostas.
 
 A lista só é refeita quando um aplicativo é instalado, atualizado ou removido. O relógio só é atualizado enquanto a tela inicial está visível, e a previsão é buscada no máximo uma vez por hora, também só com ela visível.
@@ -86,6 +87,7 @@ app/src/main/
 │   ├── Pastas.kt                  regras do início e das pastas
 │   ├── Opcoes.kt                  o que aparece ao segurar um item
 │   ├── Formulario.kt              tela de criar e editar uma pasta
+│   ├── PastaNaLista.kt           pasta aberta na lista de aplicativos
 │   ├── Recado.kt                  mensagem com "Voltar atrás"
 │   ├── Medidas.kt                 altura das linhas e lugar das opções
 │   ├── Mola.kt                    contas dos movimentos
@@ -108,9 +110,10 @@ app/src/main/
 │   ├── Clima.kt                   busca da previsão e das cidades
 │   ├── Tempo.kt                   regras da previsão
 │   ├── Json.kt                    leitura das respostas
-│   ├── Desenho.kt                 desenhos da troca de ícone
+│   ├── Desenho.kt                 desenhos dos aplicativos e das pastas
 │   ├── Preferencias.kt            o que fica salvo
-│   └── Modelo.kt                  dados de um aplicativo e regras da busca
+│   ├── Texto.kt                   comparação de nomes e regras da busca
+│   └── Modelo.kt                  dados de um aplicativo
 └── res/                           telas, cores, textos e desenhos
 app/src/test/                      testes do arrasto, dos movimentos, da previsão, dos logotipos, das pastas e das telas
 docs/                              documentação
@@ -133,6 +136,7 @@ O arquivo sai em `app/build/outputs/apk/debug`. Para rodar os testes, use `./gra
 
 | Versão | O que mudou |
 |---|---|
+| 1.7 | Pastas na lista de aplicativos e ícone próprio para cada uma, sempre dentro do contorno de pasta |
 | 1.6 | Resposta imediata ao toque, movimentos que podem mudar no meio, busca embaixo, faixa de letras, opções em coluna e ordem do início ao arrastar |
 | 1.5 | Pastas na tela inicial, com criar, editar, desfazer e "Voltar atrás" |
 | 1.4.1 | Logotipos sempre inteiros e nítidos, sem corte nas listas e sem borrão na troca de ícone |

@@ -8,7 +8,7 @@ import android.widget.ImageView
 import android.widget.ListView
 import android.widget.TextView
 
-/** A tela de criar ou editar uma pasta: o nome e os aplicativos que vão nela. */
+/** A tela de criar ou editar uma pasta: o ícone, o nome e os aplicativos que vão nela. */
 class Formulario(
     private val tela: View,
     private val inflar: (Int, ViewGroup?) -> View,
@@ -19,6 +19,7 @@ class Formulario(
     private val campo = tela.findViewById<EditText>(R.id.pasta_nome)
     private val conta = tela.findViewById<TextView>(R.id.pasta_conta)
     private val lista = tela.findViewById<ListView>(R.id.pasta_lista)
+    private val icone = tela.findViewById<ImageView>(R.id.pasta_desenho)
     private val botao = tela.findViewById<TextView>(R.id.pasta_salvar)
 
     private val adaptador = Aplicativos()
@@ -35,6 +36,13 @@ class Formulario(
     var origem: String? = null
         private set
 
+    /** O desenho dentro da pasta, ou nulo para ela ficar vazia. */
+    var desenho: Desenho? = null
+        set(valor) {
+            field = valor
+            icone.setImageResource(valor?.naPasta ?: R.drawable.ic_pasta)
+        }
+
     val nome: String
         get() = campo.text.toString()
 
@@ -46,8 +54,9 @@ class Formulario(
         lista.setOnItemClickListener { _, _, posicao, _ -> alternar(linhas[posicao].chave) }
     }
 
-    fun abrir(pasta: Pasta?, origem: App?, todos: List<App>, arrumacao: Arrumacao) {
+    fun abrir(pasta: Pasta?, desenho: Desenho?, origem: App?, todos: List<App>, arrumacao: Arrumacao) {
         this.pasta = pasta
+        this.desenho = desenho
         this.origem = origem?.chave
         this.arrumacao = arrumacao
         // Os marcados vêm primeiro, e a ordem não muda enquanto a tela está aberta.
@@ -95,7 +104,7 @@ class Formulario(
         val outra = arrumacao.pastaDe(chave)
         return when {
             chave in marcados -> ""
-            outra != null && outra.codigo != pasta?.codigo -> tela.context.getString(R.string.na_pasta, outra.nome)
+            outra != null && outra.codigo != pasta?.codigo -> outra.nome
             chave in arrumacao.itens -> tela.context.getString(R.string.no_inicio)
             else -> ""
         }

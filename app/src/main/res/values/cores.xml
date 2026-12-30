@@ -4,6 +4,7 @@
     <color name="texto">#FFFFFF</color>
     <color name="texto_suave">#ADADAD</color>
     <color name="barra">#1C1C1C</color>
+    <color name="escolhido">#2A2A2A</color>
     <color name="sombra">#000000</color>
     <color name="toque">#66000000</color>
     <color name="toque_opcao">#1AFFFFFF</color>

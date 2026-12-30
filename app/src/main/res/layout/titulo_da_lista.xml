@@ -1,14 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Rola junto com a lista de aplicativos. -->
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/titulo_da_lista"
     android:layout_width="match_parent"
     android:layout_height="97dp"
     android:gravity="bottom"
-    android:letterSpacing="-0.02"
-    android:maxLines="1"
-    android:paddingStart="16dp"
-    android:paddingBottom="19dp"
-    android:text="@string/aplicativos"
-    android:textColor="@color/texto"
-    android:textSize="34dp" />
+    android:orientation="horizontal"
+    android:paddingStart="16dp">
+
+    <TextView
+        android:id="@+id/titulo_texto"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:letterSpacing="-0.02"
+        android:maxLines="1"
+        android:paddingBottom="19dp"
+        android:text="@string/aplicativos"
+        android:textColor="@color/texto"
+        android:textSize="34dp" />
+
+    <ImageButton
+        android:id="@+id/criar_na_lista"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginBottom="18dp"
+        android:background="@null"
+        android:contentDescription="@string/nova_pasta"
+        android:paddingStart="18dp"
+        android:src="@drawable/ic_pasta_mais" />
+</LinearLayout>

@@ -44,6 +44,30 @@
         android:layout_marginTop="20dp"
         android:importantForAccessibility="no" />
 
+    <!-- A pasta e, dentro dela, o desenho escolhido. -->
+    <FrameLayout
+        android:id="@+id/previa_da_pasta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/previa_pasta"
+            android:layout_width="@dimen/pasta_previa"
+            android:layout_height="@dimen/pasta_previa"
+            android:importantForAccessibility="no"
+            android:src="@drawable/previa_pasta" />
+
+        <ImageView
+            android:id="@+id/previa_dentro"
+            android:layout_width="@dimen/dentro_previa"
+            android:layout_height="@dimen/dentro_previa"
+            android:layout_marginStart="28dp"
+            android:layout_marginTop="34dp"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+
     <TextView
         android:id="@+id/previa_nome"
         android:layout_width="wrap_content"
@@ -55,6 +79,7 @@
         android:textSize="20sp" />
 
     <TextView
+        android:id="@+id/trocar_escolha"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="28dp"
@@ -73,6 +98,20 @@
         android:overScrollMode="never"
         android:scrollbars="none"
         android:verticalSpacing="16dp" />
+
+    <GridView
+        android:id="@+id/desenhos_da_pasta"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="32dp"
+        android:layout_weight="1"
+        android:horizontalSpacing="6dp"
+        android:listSelector="@android:color/transparent"
+        android:numColumns="6"
+        android:overScrollMode="never"
+        android:scrollbars="none"
+        android:verticalSpacing="10dp"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/usar"

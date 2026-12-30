@@ -1,6 +1,6 @@
 # Documentação do Início
 
-Referente à versão 1.6.
+Referente à versão 1.7.
 
 ## Sumário
 
@@ -62,13 +62,13 @@ Na primeira abertura, os itens são escolhidos automaticamente: telefone, mensag
 
 ### Lista de aplicativos
 
-Mostra todos os aplicativos em ordem alfabética. O teclado só abre ao tocar no campo de busca, para a lista aparecer inteira. A lista é filtrada a cada letra, e confirmar no teclado abre o melhor resultado.
+Começa pelas [pastas](#pastas), em ordem alfabética, e depois traz os aplicativos que não estão em nenhuma. O botão ao lado do título cria uma pasta. Tocar em uma mostra os aplicativos dela embaixo, perto do polegar, no lugar da lista. O teclado só abre ao tocar no campo de busca, para a lista aparecer inteira. A lista é filtrada a cada letra, e confirmar no teclado abre o melhor resultado. A busca acha também as pastas e quem está dentro delas, com o nome da pasta ao lado.
 
 O campo de busca fica embaixo, perto do polegar. Os resultados crescem de baixo para cima, com o melhor junto do campo e destacado. O × fecha a busca. À direita, a faixa de letras leva direto a uma parte da lista, como explicado em [Movimentos](#movimentos). No código, esta tela se chama `BUSCA`.
 
 ### Trocar ícone
 
-Abre pelas opções, para um aplicativo ou uma pasta. Permite escolher um entre 24 desenhos ou voltar ao ícone automático. A escolha só vale depois de tocar em "Usar este ícone".
+Abre pelas opções, para um aplicativo ou uma pasta. Para um aplicativo, permite escolher um entre 35 desenhos ou voltar ao ícone automático. Para uma pasta, o desenho escolhido fica dentro do contorno dela, e a primeira opção é a pasta vazia. A escolha só vale depois de tocar em "Usar este ícone".
 
 ### Escolher a cidade
 
@@ -76,7 +76,7 @@ Abre ao tocar no tempo antes de haver uma cidade, ou no nome da cidade embaixo d
 
 ### Criar e editar uma pasta
 
-Tem o nome da pasta, a lista de aplicativos com uma marca em cada um e um botão no fim. Os que já estão na pasta vêm primeiro. Quem está em outro lugar traz isso escrito ao lado, como "no início" ou "em Trabalho", porque vai sair de lá. Nada muda até tocar em "Criar pasta" ou "Salvar". No código, esta tela se chama `PASTA`.
+Tem o ícone, que abre a escolha dos desenhos, o nome da pasta, a lista de aplicativos com uma marca em cada um e um botão no fim. Os que já estão na pasta vêm primeiro. Quem está em outro lugar traz isso escrito ao lado, como "no início" ou o nome da outra pasta, porque vai sair de lá. Nada muda até tocar em "Criar pasta" ou "Salvar". No código, esta tela se chama `PASTA`.
 
 ### Navegação
 
@@ -85,7 +85,8 @@ Tem o nome da pasta, a lista de aplicativos com uma marca em cada um e um botão
 | Arrastar para cima no início | Abre a lista |
 | Puxar a lista para baixo | Rola até o topo e, continuando, vai para o início |
 | Voltar com as opções abertas | Só fecha as opções |
-| Voltar com uma pasta aberta | Fecha a pasta |
+| Voltar com uma pasta aberta, no início ou na lista | Fecha a pasta |
+| Voltar ao escolher o ícone de uma pasta que está sendo criada | Volta para a criação, sem trocar o ícone |
 | Voltar ao criar ou editar uma pasta | Volta para a tela de onde ela foi aberta, sem salvar |
 | Arrastar para cima com uma pasta aberta | Abre a lista. Na volta, a pasta está fechada |
 | Voltar na troca de ícone | Volta para a tela de onde ela foi aberta |
@@ -157,6 +158,8 @@ A tela inicial e tudo o que responde a toques.
 | `receberApps` | Recebe a lista e define os itens do início na primeira vez |
 | `montarInicio` | Põe na tela os itens do início ou, com uma pasta aberta, os aplicativos dela |
 | `abrirPasta`, `fecharPasta` | Pedem à `Fileira` os itens da pasta ou os do início |
+| `montarLista` | Põe na lista as pastas e os aplicativos soltos, e atualiza a pasta que estiver aberta nela |
+| `abrirPastaDaLista`, `fecharPastaDaLista` | Pedem à `PastaNaLista` o caminho de ida e o de volta |
 | `filtrar`, `fecharBusca` | Aplicam e limpam a busca |
 | `prepararToques` | Liga a resposta ao toque e a mudança de ordem |
 | `onRestart` | Faz o início terminar de chegar quando você volta de um aplicativo |
@@ -173,11 +176,11 @@ A tela inicial e tudo o que responde a toques.
 | `ajustarBordas` | Reserva espaço para as barras do sistema e o teclado |
 | `ehPadrao`, `pedirParaSerPadrao` | Situação de tela inicial padrão |
 
-`ListaDeApps` e `GradeDeDesenhos` são os adaptadores da lista e da grade. Os dois reaproveitam as linhas que saem da tela.
+`ListaDeApps`, `GradeDeDesenhos` e `GradeDaPasta` são os adaptadores da lista e das grades. Todos reaproveitam as linhas que saem da tela.
 
 ### `Pastas.kt`
 
-As regras do início, sem nada do Android. `Pasta` tem o código, o nome e os aplicativos. `Arrumacao` tem os itens e as pastas, e uma função para cada mudança possível. Ela nunca muda: cada função devolve uma arrumação nova, e a anterior serve para voltar atrás. Também lê e escreve o que fica salvo. Explicado em [Pastas](#pastas).
+As regras do início e das pastas, sem nada do Android. `Pasta` tem o código, o nome e os aplicativos. `Arrumacao` tem os itens e as pastas, e uma função para cada mudança possível. Ela nunca muda: cada função devolve uma arrumação nova, e a anterior serve para voltar atrás. Também lê e escreve o que fica salvo. Explicado em [Pastas](#pastas).
 
 ### `Opcoes.kt`
 
@@ -186,6 +189,10 @@ O que aparece ao segurar um item: as opções e o painel que pergunta a pasta. U
 ### `Formulario.kt`
 
 A tela de criar e editar uma pasta. Guarda o que está marcado e não salva nada: a `MainActivity` lê o nome e os escolhidos quando o botão é tocado.
+
+### `PastaNaLista.kt`
+
+Uma pasta aberta na lista. Esconde a linha de verdade, põe uma igual por cima, em uma `Fileira`, e a leva até perto do polegar enquanto a lista some. Ao fechar, faz o caminho de volta e devolve a linha.
 
 ### `Recado.kt`
 
@@ -205,7 +212,7 @@ Encolhe e escurece o que está embaixo do dedo assim que ele encosta. Só observ
 
 ### `Fileira.kt`
 
-Os itens do início. Recebe a lista do que deve aparecer e desliza cada linha para o lugar dela. É quem faz a pasta abrir e fechar e quem leva um item arrastado.
+Os itens do início ou de uma pasta aberta na lista. Recebe a lista do que deve aparecer e desliza cada linha para o lugar dela. É quem faz a pasta abrir e fechar e quem leva um item arrastado.
 
 ### `Ordem.kt`
 
@@ -271,17 +278,20 @@ Aplica o papel de parede preto e verifica se ele já é preto. Explicado em [Fun
 
 ### `Desenho.kt`
 
-Lista os 24 desenhos. Cada um tem um código, usado para salvar, o arquivo da imagem e um nome, lido em voz alta pelo leitor de tela.
+Lista os 35 desenhos. Cada um tem um código, usado para salvar, o arquivo da imagem, o da pasta com ele dentro e um nome, lido em voz alta pelo leitor de tela.
 
 ### `Preferencias.kt`
 
 Lê e grava o que está no início, as pastas, os ícones trocados e a previsão.
 
+### `Texto.kt`
+
+- `simplificar`: tira acentos e maiúsculas, para comparar nomes;
+- `notaDaBusca`: ordena os resultados.
+
 ### `Modelo.kt`
 
-- `App`: um aplicativo com nome, imagem e identificação;
-- `simplificar`: tira acentos e maiúsculas;
-- `notaDaBusca`: ordena os resultados.
+`App` é um aplicativo, com nome, imagem e identificação.
 
 Cada aplicativo é identificado por uma `chave`, formada pelo componente do Android e pelo número do perfil. Assim, o mesmo aplicativo no perfil pessoal e no de trabalho não se confunde.
 
@@ -465,8 +475,8 @@ Segurar um item, no início ou na lista, mostra uma coluna de opções acima del
 |---|---|
 | Um aplicativo do início | Pôr em pasta, Tirar do início, Trocar ícone, Atualizar, Excluir |
 | Um aplicativo da lista | Pôr em pasta, Pôr no início ou Tirar do início, Trocar ícone, Atualizar, Excluir |
-| Um aplicativo dentro de uma pasta | Tirar da pasta, Trocar ícone, Atualizar, Excluir |
-| Uma pasta | Editar pasta, Trocar ícone, Desfazer pasta |
+| Um aplicativo dentro de uma pasta, também na busca | Tirar da pasta, Trocar ícone, Atualizar, Excluir |
+| Uma pasta, no início ou na lista | Trocar ícone, Editar pasta, Pôr no início ou Tirar do início, Desfazer pasta |
 
 **Atualizar** não instala nada sozinho: só a loja pode atualizar um aplicativo. A página abre mesmo que não haja versão nova. Aplicativos que não vieram da loja podem não ser encontrados.
 
@@ -480,39 +490,39 @@ No início, o recado fica logo acima da lista. Se houver pouco espaço vazio, el
 
 ## Pastas
 
-Uma pasta ocupa um dos cinco lugares do início e leva até oito aplicativos. Os limites existem para tudo caber na tela sem rolar, já que arrastar abre a lista de aplicativos.
+Todas as pastas aparecem no alto da lista de aplicativos, e cada uma pode ficar também no início, onde ocupa um dos cinco lugares. É a mesma pasta nos dois lugares. Cada uma leva até oito aplicativos, e a quantidade de pastas é livre. Os limites existem para tudo caber na tela sem rolar, já que arrastar abre a lista de aplicativos.
 
 ### Como criar
 
-1. Segure um aplicativo, no início ou na lista, e toque em **Pôr em pasta**.
+1. Toque no botão ao lado do título "Aplicativos", ou segure um aplicativo, no início ou na lista, e toque em **Pôr em pasta**.
 2. Se já houver alguma pasta, escolha uma delas ou **Nova pasta**. Se não houver, a criação abre direto.
-3. Escreva o nome, marque os outros aplicativos e toque em **Criar pasta**.
+3. Escolha o ícone, escreva o nome, marque os aplicativos e toque em **Criar pasta**.
 
-A pasta nova fica no lugar do aplicativo que foi segurado. Se ele não estava no início, ela vai para o fim.
+Se o aplicativo segurado estava no início, a pasta nova fica no lugar dele. Se não, ela fica só na lista, e dá para pô-la no início depois.
 
 ### Regras
 
 | Regra | Motivo |
 |---|---|
-| Um aplicativo fica em um lugar só, solto no início ou em uma pasta | Sem repetição, há sempre um único lugar para procurar |
-| A lista de aplicativos continua com todos, inclusive os das pastas | A pasta é um atalho, e a busca acha tudo |
+| Um aplicativo guardado em uma pasta sai do início e da parte solta da lista | Sem repetição, a lista fica mais curta e há um único lugar para procurar |
+| A busca acha todos, inclusive os das pastas | Ninguém precisa lembrar em que pasta algo está |
 | Pôr em uma pasta um aplicativo que está em outro lugar o tira de lá | Vem da primeira regra. A tela de criação avisa onde ele está |
-| Tirar da pasta devolve ao início, se houver lugar | Se não houver, ele fica só na lista, e o recado diz isso |
-| Desfazer uma pasta não exclui nem espalha os aplicativos | Eles continuam na lista |
+| Tirar da pasta pelo início devolve ao início, se houver lugar. Pela lista, devolve só à lista | O aplicativo volta para onde você está olhando, e o recado diz onde ele ficou |
+| Desfazer uma pasta não exclui nem espalha os aplicativos | Eles voltam para a lista |
 | Uma pasta não pode ficar dentro de outra | Nada fica a mais de dois toques |
 
 ### Detalhes
 
 - **Nome:** até 20 caracteres. Sem nome, vira "Pasta", "Pasta 2" e assim por diante.
 - **Ordem:** a mesma em que os aplicativos foram marcados. Para mudar, desmarque e marque de novo em "Editar pasta".
-- **Ícone:** o desenho de uma pasta, ou um dos 24 desenhos do launcher.
-- **Pasta vazia:** continua no início, com o convite para adicionar aplicativos, até ser desfeita.
-- **Início cheio:** uma pasta nova só cabe se levar um dos cinco itens com ela. Se não levar, um aviso explica o que fazer.
+- **Ícone:** o contorno de uma pasta, sempre, com um dos 35 desenhos do launcher dentro ou vazio. Cada par é um arquivo próprio (`pasta_*.xml`), para o desenho menor ter o traço da mesma grossura do contorno.
+- **Pasta vazia:** continua onde estava, com o convite para adicionar aplicativos, até ser desfeita.
+- **Início cheio:** uma pasta criada pelo início só cabe nele se levar um dos cinco itens com ela. Se não levar, fica na lista, e um recado diz isso.
 - **Aplicativo desinstalado:** some da pasta. Se for reinstalado antes da próxima mudança no início, volta para o mesmo lugar.
 
 ### Em telas baixas
 
-As linhas têm 64 dp. Quando a tela é baixa demais para uma pasta cheia ou para os próximos dias, elas encolhem até 40 dp. A conta está em `Medidas.kt`.
+As linhas têm 64 dp. Quando a tela é baixa demais para uma pasta cheia ou para os próximos dias, elas encolhem até 40 dp. Na lista as linhas têm 60 dp e encolhem do mesmo jeito. A conta está em `Medidas.kt`.
 
 ## Fundo preto
 
@@ -579,11 +589,11 @@ Em `SharedPreferences`, no arquivo `inicio`:
 | Nome | Conteúdo |
 |---|---|
 | `favoritos` | Os itens do início, um por linha, na ordem em que aparecem: a chave de um aplicativo ou o código de uma pasta, como `pasta:1` |
-| `pastas` | Uma pasta por linha: código, nome e chaves dos aplicativos, separados por tabulação |
+| `pastas` | Todas as pastas, no início ou só na lista, uma por linha: código, nome e chaves dos aplicativos, separados por tabulação |
 | `conhece_gesto` | Se o gesto de arrastar já foi usado |
 | `dispensou_fundo` | Se o aviso do fundo preto foi dispensado |
 | `fundo_aplicado` | Número do papel de parede preto aplicado |
-| `desenho:<chave>` | Desenho escolhido para um aplicativo ou, com o código no lugar da chave, para uma pasta. Ausente quando é o automático |
+| `desenho:<chave>` | Desenho escolhido para um aplicativo ou, com o código no lugar da chave, para ficar dentro de uma pasta. Ausente quando é o automático |
 | `cidade` | Nome, estado e país, latitude e longitude da cidade da previsão |
 | `previsao` | A última resposta do Open-Meteo que deu certo, como veio |
 | `previsao_em` | Quando essa resposta chegou |
@@ -623,6 +633,7 @@ As cores dos desenhos do tempo estão em [Previsão do tempo](#cores). São as �
 - O relógio recebe o aviso de minuto do próprio Android, e só com a tela inicial visível.
 - A lista e os ícones ficam na memória depois da primeira carga.
 - Abrir uma pasta não carrega nada: os ícones dela são os mesmos que o início já usa.
+- A lista não se monta de novo quando uma pasta abre: só muda a transparência dela.
 - Conversão, leitura de arquivos e consulta de aplicativos acontecem fora da linha principal.
 - Os ícones são convertidos uma vez só, na primeira abertura depois de instalar ou atualizar o launcher. A lista aparece antes, e os ícones entram em seguida.
 - As imagens dos ícones ocupam cerca de 6 MB de memória a cada 100 aplicativos, 28% menos que na 1.4.
@@ -694,7 +705,7 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 
 **Adicionar um desenho.** Crie `res/drawable/desenho_nome.xml` copiando um existente e acrescente uma linha em `Desenho.kt`. Não mude o código dos desenhos que já existem, porque é ele que fica salvo.
 
-**Mudar os limites do início e das pastas.** Altere `MAXIMO` em `Arrumacao` e em `Pasta`, no arquivo `Pastas.kt`, e os textos `cheio` e `cheio_ao_criar` em `res/values/textos.xml`. A tela inicial não rola, então confira se cabe.
+**Mudar os limites do início e das pastas.** Altere `MAXIMO` em `Arrumacao` e em `Pasta`, no arquivo `Pastas.kt`, e os textos `cheio` e `pasta_criada_na_lista` em `res/values/textos.xml`. A tela inicial não rola, então confira se cabe.
 
 **Mudar os itens iniciais.** Altere `FAVORITOS_INICIAIS` no fim de `MainActivity.kt`. Só vale para quem ainda não abriu o aplicativo.
 
@@ -703,6 +714,8 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 **Mudar a rapidez dos movimentos.** Cada chamada de `movimento.ir` traz o tempo em segundos e, se houver, o freio: com 1 chega sem passar, com menos passa um pouco e volta.
 
 **Mudar o jeito do arrasto.** A distância e a velocidade mínima ficam no fim de `Transicao.kt`. A rapidez com que a tela termina o movimento é `TEMPO`, no fim de `Gaveta.kt`: quanto menor, mais rápido.
+
+**Acrescentar um desenho.** Crie `desenho_nome.xml` e `pasta_nome.xml` em `res/drawable`, copiando um par que já existe, e ponha uma linha em `Desenho.kt`. O teste `oIconeDaPastaMostraSempreAPasta` confere se os dois combinam e quantos são.
 
 **Reconhecer mais um tipo de aplicativo.** Acrescente o desenho e o chamado correspondente em `TIPOS`, no fim de `Catalogo.kt`.
 
@@ -732,17 +745,18 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 |---|---|
 | Compilação e assinatura das nove versões | Feito |
 | Contas dos logotipos | 22 testes automáticos, um deles com 60 formas sorteadas em três tamanhos, conferindo que nenhum pedaço se perde |
-| Telas que cortam ou esticam ícones, ou perdem toques | 10 testes automáticos |
+| Telas que cortam ou esticam ícones, ou perdem toques, e ícones de pasta sem o contorno | 11 testes automáticos |
 | Conversão de logotipos reais | Código do instalador testado em computador, com um Android simulado: 301 logotipos em cinco formatos de ícone. Nenhum dos 1.505 saiu cortado |
 | Carregamento da lista e dos ícones | Código do instalador testado em computador, com um Android simulado, em 7 situações |
 | Logotipos da 1.4.1 em celular | Ainda não confirmados |
-| Regras das pastas | 27 testes automáticos |
+| Regras das pastas | 31 testes automáticos |
 | Contas dos movimentos, das letras e do lugar das opções | 15 testes automáticos |
 | Movimentos ligados às telas | Código do instalador testado em computador, no celular simulado, quadro a quadro, em 16 situações: resposta ao toque, pasta interrompida no meio, nomes que não se cruzam, ordem, letras, busca, teclado, animações desligadas, telas pequenas e 60 sequências de toques sorteadas |
 | Movimentos da 1.6 em celular | Ainda não confirmados |
 | Pastas ligadas às telas | Código do instalador testado em computador, em um celular simulado que monta as telas do próprio aplicativo e recebe toques, em 32 situações: criar, editar, desfazer, voltar atrás, limites, aplicativo desinstalado, atualização vinda da 1.4.1 e seis tamanhos de tela |
 | Textos cortados ou espremidos | Procurados em todas as telas, em sete combinações de tamanho de tela e de letra. Só a data ganha reticências, nas telas estreitas ou com letra grande |
-| Pastas da 1.5 em celular | Ainda não confirmadas |
+| Pastas na lista | Código do instalador testado em computador, no celular simulado, em 20 situações: caminho da pasta quadro a quadro, todos os jeitos de fechar, interrupção no meio, criação com ícone, busca, faixa de letras, muitas pastas, aplicativo desinstalado e cinco tamanhos de tela |
+| Pastas da 1.5 e da 1.7 em celular | Ainda não confirmadas |
 | Contas do arrasto | 26 testes automáticos, um deles com 3.000 sequências sorteadas |
 | Arrasto ligado às telas | Código do instalador testado em computador, com um Android simulado, em 21 situações |
 | Arrasto da 1.3.1 em celular | Ainda não confirmado |
@@ -762,6 +776,16 @@ Roda os testes de `app/src/test`, sem precisar de um celular: `GavetaTest`, do a
 Os testes automáticos estão em `app/src/test`. Os demais testes de computador foram feitos à parte.
 
 ## Histórico de versões
+
+### 1.7
+
+- Pastas também na lista de aplicativos, no alto e em ordem alfabética, com um botão para criar
+- Quem está em uma pasta sai da parte solta da lista. As pastas que já existiam no início aparecem na lista também
+- Cada pasta pode ficar só na lista ou também no início
+- Ícone próprio para cada pasta: o desenho escolhido fica dentro do contorno, que nunca some. Quem já tinha trocado o ícone de uma pasta mantém o desenho, agora dentro dela
+- Onze desenhos novos, também para os aplicativos: casa, coração, fone, jornal, mala, microfone, ônibus, talheres, tarefas, arquivo e vídeo
+- A busca acha as pastas e diz em qual cada aplicativo está
+- Símbolo das pastas na faixa de letras
 
 ### 1.6
 
